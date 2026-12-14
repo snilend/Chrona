@@ -1,3 +1,4 @@
+# Modified for Advanced Screeny, December 2026.
 param(
     [Parameter(Mandatory)][string] $App,
     [Parameter(Mandatory)][string] $Output
@@ -21,7 +22,7 @@ $temp = [IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\') + '\'
 if (-not $outputPath.StartsWith($temp, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Theme observations must stay under RUNNER_TEMP.'
 }
-$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenTimeTracker'
+$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
 if ((Test-Path -LiteralPath $profile) -or (Get-Process Screeny -ErrorAction SilentlyContinue)) {
     throw 'Theme journey refuses an existing ScreenTimeTracker profile or Screeny process.'
 }
