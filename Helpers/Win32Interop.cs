@@ -1,4 +1,4 @@
-// Modified for Advanced Screeny, December 2026.
+// Modified for Chrona, December 2026.
 using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Text;

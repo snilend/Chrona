@@ -1,3 +1,4 @@
+// Modified for Chrona.
 using static ScreenTimeTracker.Helpers.Win32Interop;
 
 namespace ScreenTimeTracker.Helpers;
@@ -63,7 +64,7 @@ public sealed class TrayIconHelper : IDisposable
         }
     }
 
-    public void AddIcon(string tip = "Screeny")
+    public void AddIcon(string tip = "Chrona")
     {
         if (_disposed || _hIcon == IntPtr.Zero || _hWnd == IntPtr.Zero) return;
 
