@@ -74,14 +74,14 @@
         </StackPanel>
         <ScrollViewer x:Name="HistoryDashboard" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" ZoomMode="Disabled">
             <StackPanel Spacing="16" Margin="24,4,24,24" MaxWidth="1500" HorizontalAlignment="Stretch" x:Name="OverviewContent">
-                <Grid RowSpacing="7" ColumnSpacing="10">
+                <Grid x:Name="HeadingGrid" SizeChanged="HeadingGrid_SizeChanged" RowSpacing="7" ColumnSpacing="10">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <StackPanel Spacing="2">
                         <TextBlock Text="Your time." FontSize="30" FontWeight="SemiBold"/>
                         <TextBlock x:Name="DateDisplay" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
                     </StackPanel>
-                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="7">
+                <StackPanel x:Name="QuickPeriods" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="7">
                     <Button Content="Today" Click="Period_Click" Tag="day" CornerRadius="13"/>
                     <Button Content="7 days" Click="Period_Click" Tag="week" CornerRadius="13"/>
                     <Button Content="Month" Click="Period_Click" Tag="month" CornerRadius="13"/>
@@ -133,15 +133,16 @@
                                     <TextBlock x:Name="MostUsedAppTime" Text="0h 0m" FontSize="21" FontWeight="SemiBold"/>
                                 </StackPanel>
                             </Grid></Button>
-                            <Grid x:Name="IdleRow" Visibility="Collapsed" ColumnSpacing="5">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Idle time" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <TextBlock x:Name="IdleTimeValue" Grid.Column="1" HorizontalAlignment="Left" FontWeight="SemiBold" Text="0h 0m"/>
-                            </Grid>
-                            <Grid x:Name="AveragePanel" Visibility="Collapsed" ColumnSpacing="5">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Daily average" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <TextBlock x:Name="DailyAverage" Grid.Column="1" FontWeight="SemiBold" Text="0h 0m"/>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel x:Name="IdleRow" Visibility="Collapsed" Spacing="5">
+                                    <TextBlock Text="Idle time" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+                                    <TextBlock x:Name="IdleTimeValue" FontSize="21" FontWeight="SemiBold" Text="0h 0m"/>
+                                </StackPanel>
+                                <StackPanel x:Name="AveragePanel" Grid.Column="1" Visibility="Collapsed" Spacing="5">
+                                    <TextBlock Text="Daily average" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+                                    <TextBlock x:Name="DailyAverage" FontSize="21" FontWeight="SemiBold" Text="0h 0m"/>
+                                </StackPanel>
                             </Grid>
                         </StackPanel>
                     </Grid>

@@ -224,7 +224,7 @@ public sealed partial class MainWindow
         var point = points.FirstOrDefault();
         if (point == null) return;
         var labels = UsageChartLive.XAxes.FirstOrDefault()?.Labels;
-        int index = point.Context.Index;
+        int index = point.Index;
         if (labels == null || index < 0 || index >= labels.Count || point.Context.DataSource is not double hours) return;
         ChartSelection.Text = $"{labels[index]} · {TimeFormatter.FormatTimeSpan(TimeSpan.FromHours(hours))}";
         AnimateEntrance(ChartSelection);
@@ -254,6 +254,16 @@ public sealed partial class MainWindow
         button.PointerPressed += (_, _) => Animate(pressed);
         button.PointerReleased += (_, _) => Animate(hover);
         button.PointerCaptureLost += (_, _) => Animate(1);
+    }
+
+    private void HeadingGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (QuickPeriods == null) return;
+        bool wide = e.NewSize.Width >= 680;
+        Grid.SetRow(QuickPeriods, wide ? 0 : 1);
+        Grid.SetColumn(QuickPeriods, wide ? 1 : 0);
+        Grid.SetColumnSpan(QuickPeriods, wide ? 1 : 2);
+        QuickPeriods.VerticalAlignment = VerticalAlignment.Center;
     }
 
     private void LowerGrid_SizeChanged(object sender, SizeChangedEventArgs e)

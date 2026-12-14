@@ -265,7 +265,7 @@ public sealed partial class MainWindow
         {
             var hit = points.FirstOrDefault();
             if (hit == null || timeline.ItemsSource is not Band[] bands) return;
-            int index = hit.Context.Index;
+            int index = hit.Index;
             if (index < 0 || index >= bands.Length) return;
             timeline.SelectedIndex = index;
             detail.Text = bands[index].Detail;
