@@ -1,4 +1,4 @@
-// Modified for Advanced Screeny, December 2026.
+// Modified for Chrona, December 2026.
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
 using System;

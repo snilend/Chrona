@@ -1,4 +1,4 @@
-// Modified for Advanced Screeny, December 2026.
+// Modified for Chrona, December 2026.
 using Microsoft.Data.Sqlite;
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
@@ -254,7 +254,7 @@ namespace ScreenTimeTracker.Services
 
             bool existingLedger = objects.Remove("app_usage", out var table);
             if (!existingLedger && (version != 0 || objects.Count != 0))
-                throw new InvalidDataException("The database does not have a recognized Screeny ledger.");
+                throw new InvalidDataException("The database does not have a recognized Chrona ledger.");
 
             foreach (var (name, sql) in LedgerObjects)
             {
@@ -406,7 +406,7 @@ namespace ScreenTimeTracker.Services
 
             command.CommandText = $"PRAGMA journal_mode = {JournalMode};";
             if (!string.Equals(command.ExecuteScalar() as string, JournalMode, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("Could not enable WAL for the Screeny database.");
+                throw new IOException("Could not enable WAL for the Chrona database.");
         }
 
         public PersistenceResult SaveSliceWithResult(UsageSlice slice)

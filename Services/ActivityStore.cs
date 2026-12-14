@@ -132,7 +132,7 @@ public partial class DatabaseService
     {
         var folder = Path.Combine(Path.GetDirectoryName(_dbPath)!, "Exports");
         Directory.CreateDirectory(folder);
-        string file = Path.Combine(folder, $"Screeny-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
+        string file = Path.Combine(folder, $"Chrona-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
         using var connection = OpenActivity();
         using var tx = connection.BeginTransaction(deferred: true);
         using var cmd = connection.CreateCommand();
