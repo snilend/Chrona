@@ -49,7 +49,7 @@ public sealed class TrayIconHelper : IDisposable
         _hWnd = ownerHwnd;
         _taskbarCreatedMessage = RegisterWindowMessage("TaskbarCreated");
 
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "screeny icon.ico");
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "ChronaIcon.ico");
         if (File.Exists(iconPath))
             _hIcon = LoadImage(IntPtr.Zero, iconPath, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE | LR_SHARED);
 

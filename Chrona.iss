@@ -1,7 +1,7 @@
 [Setup]
 AppId=snilend.Chrona
 AppName=Chrona
-AppVersion=1.8.0-preview.2
+AppVersion=1.8.0-preview.3
 AppPublisher=snilend
 AppPublisherURL=https://github.com/snilend/Chrona
 DefaultDirName={localappdata}\Programs\Chrona
@@ -10,7 +10,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
 UninstallDisplayIcon={app}\Chrona.exe
-SetupIconFile=Assets\screeny icon.ico
+SetupIconFile=Assets\ChronaIcon.ico
+WizardSmallImageFile=Assets\ChronaWizard.bmp
 OutputDir=dist
 OutputBaseFilename=Chrona-Setup-x64
 Compression=lzma2/fast

@@ -5,6 +5,8 @@ on:
     branches: [master]
     paths:
       - MainWindow.xaml
+      - Chrona.iss
+      - Assets/ChronaIcon.*
       - MainWindow.Design.cs
       - MainWindow.Activity.cs
       - Helpers/ChartHelper.cs
@@ -57,11 +59,49 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: Chrona-Setup-x64
-      - name: Install, open the window, verify SQLite creation and uninstall
+      - name: Install the previous release and seed local history before upgrading
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.2-redesign/Chrona-Setup-x64.exe'
+          Invoke-WebRequest $previous -OutFile PreviousSetup.exe
+          if ((Get-FileHash PreviousSetup.exe).Hash -ne '8abefdbee4a2ae5b27f698b12ffa711b34ab7ad886a0948dd3402f605fbafbb9') { throw 'Unexpected previous installer' }
+          $old = Start-Process .\PreviousSetup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($old.ExitCode) { throw "Previous setup failed $($old.ExitCode)" }
+          $dir = "$env:LOCALAPPDATA\Programs\Chrona"
+          $db = "$env:LOCALAPPDATA\AdvancedScreeny\screentime.db"
+          $app = Start-Process "$dir\Chrona.exe" -PassThru
+          try {
+            for ($i=0; $i -lt 45; $i++) {
+              Start-Sleep 1
+              $app.Refresh()
+              if ($app.HasExited) { throw 'Previous app exited' }
+              if ($app.MainWindowTitle -eq 'Chrona' -and $app.Responding -and (Test-Path $db)) { break }
+            }
+            if ($i -ge 45) { throw 'Previous app did not open' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
+          "CHRONA_OLD_EXE_HASH=$((Get-FileHash "$dir\Chrona.exe").Hash)" >> $env:GITHUB_ENV
+          @'
+          import datetime, os, sqlite3
+          from pathlib import Path
+          db = Path(os.environ["LOCALAPPDATA"]) / "AdvancedScreeny" / "screentime.db"
+          with sqlite3.connect(db) as conn:
+              day = datetime.date.today().isoformat()
+              start = day + "T06:00:00"
+              end = day + "T06:10:00"
+              conn.execute("INSERT INTO app_usage(date,process_name,app_name,start_time,end_time,duration,is_focused,last_updated) VALUES(?,?,?,?,?,?,0,?)", (day,"ChronaUpgradeFixture","Upgrade fixture",start,end,600000,end))
+          '@ | python -
+          if ($LASTEXITCODE) { throw 'Could not seed previous usage history' }
+      - name: Upgrade in place, open the window, verify history and uninstall
         run: |
           $setup = Start-Process .\Chrona-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
           if ($setup.ExitCode) { throw "Setup failed $($setup.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
+          if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
+          if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
+          $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
+          if ($version -ne "1.8.0-preview.3") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
@@ -75,13 +115,23 @@ jobs:
             Start-Sleep 5
             $app.Refresh()
             if ($app.HasExited -or !$app.Responding) { throw 'App failed after startup' }
-            Write-Host 'Chrona window responsive and database present'
+            @'
+          import os, sqlite3
+          from pathlib import Path
+          db = Path(os.environ["LOCALAPPDATA"]) / "AdvancedScreeny" / "screentime.db"
+          with sqlite3.connect(db) as conn:
+              row = conn.execute("SELECT duration FROM app_usage WHERE process_name='ChronaUpgradeFixture'").fetchone()
+              assert row == (600000,), row
+          '@ | python -
+            if ($LASTEXITCODE) { throw 'Prior usage history was lost' }
+            Write-Host 'Upgrade verified: program replaced, window responsive, original history preserved'
           } finally {
             Get-Content "$env:LOCALAPPDATA\AdvancedScreeny\app_log.txt" -ErrorAction SilentlyContinue
             if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
           }
           $uninstall = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($uninstall.ExitCode -or (Test-Path "$dir\Chrona.exe")) { throw 'Uninstall failed' }
+          if (!(Test-Path "$env:LOCALAPPDATA\AdvancedScreeny\screentime.db")) { throw 'Uninstall removed history' }
 
   preview:
     needs: package

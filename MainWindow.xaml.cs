@@ -213,7 +213,7 @@ public sealed partial class MainWindow : Window, IDisposable
             AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
             AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
 
-            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "screeny icon.ico");
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "ChronaIcon.ico");
             if (File.Exists(iconPath))
                 AppWindow.SetIcon(iconPath);
 

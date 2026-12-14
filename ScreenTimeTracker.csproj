@@ -23,7 +23,7 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <WindowsAppSdkBootstrapInitialize>false</WindowsAppSdkBootstrapInitialize>
     <WindowsAppSdkUndockedRegFreeWinRTInitialize>false</WindowsAppSdkUndockedRegFreeWinRTInitialize>
-    <ApplicationIcon>Assets\screeny icon.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\ChronaIcon.ico</ApplicationIcon>
     <AssemblyName>Chrona</AssemblyName>
     <Product>Chrona</Product>
     <Title>Chrona</Title>
@@ -64,7 +64,7 @@
     <Content Include="Assets\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Remove="Assets\microsoft.png;Assets\app-icon.ico;Assets\app-icon.svg" />
+    <Content Remove="Assets\microsoft.png;Assets\app-icon.ico;Assets\app-icon.svg;Assets\screeny icon.ico;Assets\screeny.svg;Assets\ChronaWizard.bmp" />
   </ItemGroup>
 
 </Project>

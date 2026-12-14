@@ -39,12 +39,11 @@
         </Grid.RowDefinitions>
         <Grid x:Name="AppTitleBar" Background="Transparent" Padding="24,0">
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                <Border Width="25" Height="25" CornerRadius="8" Background="#7460EB">
-                    <Grid>
-                        <Ellipse Width="16" Height="16" Stroke="White" StrokeThickness="2.5"/>
-                        <Ellipse Width="8" Height="8" Stroke="#80F3DA" StrokeThickness="2.5"/>
-                    </Grid>
-                </Border>
+                <Image Width="28" Height="28" Stretch="Uniform" AutomationProperties.AccessibilityView="Raw">
+                    <Image.Source>
+                        <BitmapImage UriSource="/Assets/ChronaIcon.png"/>
+                    </Image.Source>
+                </Image>
                 <TextBlock Text="chrona" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </StackPanel>
         </Grid>
