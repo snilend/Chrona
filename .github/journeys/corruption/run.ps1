@@ -1,3 +1,4 @@
+# Modified for Advanced Screeny, December 2026.
 param(
     [Parameter(Mandatory)][string] $App,
     [Parameter(Mandatory)][string] $Output
@@ -9,7 +10,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
     $env:RUNNER_OS -ne 'Windows' -or $env:GITHUB_REPOSITORY -ine 'ArnoGevorkyan/Screeny') {
     throw 'The corruption journey requires a disposable hosted Windows runner.'
 }
-$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenTimeTracker'
+$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
 if ((Test-Path -LiteralPath $profileDir) -or (Get-Process Screeny -ErrorAction SilentlyContinue)) {
     throw 'Damaged history: expected no existing Screeny profile or process, found one.'
 }
