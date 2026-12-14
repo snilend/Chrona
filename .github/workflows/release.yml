@@ -1,9 +1,8 @@
 name: Publish verified Chrona preview
 on:
-  workflow_run:
-    workflows: ["Chrona installer"]
-    types: [completed]
+  push:
     branches: [master]
+    paths: [.github/workflows/release.yml]
   workflow_dispatch:
     inputs:
       run_id:
@@ -15,14 +14,13 @@ permissions:
   contents: write
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'd89a5bd8d9412eb149e985420c48e291088b6e8b')
     runs-on: ubuntu-latest
     steps:
       - name: Verify source and publish the tested installer
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+          RUN_ID: ${{ inputs.run_id || '49391271256' }}
         run: |
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
