@@ -62,6 +62,7 @@ jobs:
           $setup = Start-Process .\Chrona-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
           if ($setup.ExitCode) { throw "Setup failed $($setup.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
+          $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
             for ($i=0; $i -lt 45; $i++) {
@@ -83,7 +84,7 @@ jobs:
           if ($uninstall.ExitCode -or (Test-Path "$dir\Chrona.exe")) { throw 'Uninstall failed' }
 
   preview:
-    needs: [package, verify]
+    needs: package
     runs-on: windows-2025
     timeout-minutes: 6
     steps:

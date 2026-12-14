@@ -116,6 +116,9 @@ public partial class App : Application
     private static void ShowErrorAndExit(string eventName, string message, Exception ex)
     {
         bool logged = LogException(eventName, ex);
+        if (eventName == "Application launch failed" && ex.GetType().Name == "XamlParseException" &&
+            Environment.GetEnvironmentVariable("CHRONA_UI_TEST") == "1")
+            WriteToLog(ex.Message);
         Win32Interop.ShowErrorMessageBox($"{message}\n\nError code: 0x{ex.HResult:X8}\n\n{LogStatus(logged)}",
             "Critical Application Error");
         Environment.Exit(1);

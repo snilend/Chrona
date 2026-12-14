@@ -10,6 +10,26 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Light">
+                        <SolidColorBrush x:Key="ChronaCanvas" Color="#F1F2F8"/>
+                        <SolidColorBrush x:Key="ChronaSurface" Color="#FFFFFF"/>
+                        <SolidColorBrush x:Key="ChronaRaised" Color="#F3F4FA"/>
+                        <SolidColorBrush x:Key="ChronaLine" Color="#E7E8F0"/>
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Default">
+                        <SolidColorBrush x:Key="ChronaCanvas" Color="#141521"/>
+                        <SolidColorBrush x:Key="ChronaSurface" Color="#202131"/>
+                        <SolidColorBrush x:Key="ChronaRaised" Color="#292A3D"/>
+                        <SolidColorBrush x:Key="ChronaLine" Color="#36374B"/>
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="ChronaCanvas" Color="{ThemeResource SystemColorWindowColor}"/>
+                        <SolidColorBrush x:Key="ChronaSurface" Color="{ThemeResource SystemColorWindowColor}"/>
+                        <SolidColorBrush x:Key="ChronaRaised" Color="{ThemeResource SystemColorWindowColor}"/>
+                        <SolidColorBrush x:Key="ChronaLine" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
             <Style x:Key="DatePickerSurfaceStyle" TargetType="Grid">
                 <Setter Property="Background" Value="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />

@@ -17,26 +17,7 @@
     <Grid x:Name="DashboardRoot" Background="{ThemeResource ChronaCanvas}">
         <Grid.Resources>
             <ResourceDictionary>
-                <ResourceDictionary.ThemeDictionaries>
-                    <ResourceDictionary x:Key="Light">
-                        <SolidColorBrush x:Key="ChronaCanvas" Color="#F1F2F8"/>
-                        <SolidColorBrush x:Key="ChronaSurface" Color="#FFFFFF"/>
-                        <SolidColorBrush x:Key="ChronaRaised" Color="#F3F4FA"/>
-                        <SolidColorBrush x:Key="ChronaLine" Color="#E7E8F0"/>
-                    </ResourceDictionary>
-                    <ResourceDictionary x:Key="Dark">
-                        <SolidColorBrush x:Key="ChronaCanvas" Color="#141521"/>
-                        <SolidColorBrush x:Key="ChronaSurface" Color="#202131"/>
-                        <SolidColorBrush x:Key="ChronaRaised" Color="#292A3D"/>
-                        <SolidColorBrush x:Key="ChronaLine" Color="#36374B"/>
-                    </ResourceDictionary>
-                    <ResourceDictionary x:Key="HighContrast">
-                        <SolidColorBrush x:Key="ChronaCanvas" Color="{ThemeResource SystemColorWindowColor}"/>
-                        <SolidColorBrush x:Key="ChronaSurface" Color="{ThemeResource SystemColorWindowColor}"/>
-                        <SolidColorBrush x:Key="ChronaRaised" Color="{ThemeResource SystemColorWindowColor}"/>
-                        <SolidColorBrush x:Key="ChronaLine" Color="{ThemeResource SystemColorWindowTextColor}"/>
-                    </ResourceDictionary>
-                </ResourceDictionary.ThemeDictionaries>
+
                 <DataTemplate x:Key="ActivityBand">
                     <Grid Padding="10,8" ColumnSpacing="10">
                         <Grid.ColumnDefinitions>
@@ -60,7 +41,7 @@
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                 <Border Width="25" Height="25" CornerRadius="8" Background="#7460EB">
                     <Grid>
-                        <Ellipse Width="16" Height="16" Stroke="White" StrokeThickness="2.5" StrokeDashArray="3.7,1.8"/>
+                        <Ellipse Width="16" Height="16" Stroke="White" StrokeThickness="2.5"/>
                         <Ellipse Width="8" Height="8" Stroke="#80F3DA" StrokeThickness="2.5"/>
                     </Grid>
                 </Border>
