@@ -1,7 +1,8 @@
+# Modified for Advanced Screeny, December 2026.
 param([Parameter(Mandatory)][string] $App)
 
 $ErrorActionPreference = 'Stop'
-$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenTimeTracker'
+$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
 if ((Test-Path -LiteralPath $profileDir) -or (Get-Process Screeny -ErrorAction SilentlyContinue)) {
     throw 'Launch feedback requires a disposable desktop with no Screeny profile or process.'
 }
@@ -101,12 +102,12 @@ $appPath = (Resolve-Path -LiteralPath $App).Path
 $dbPath = [IO.Path]::GetFullPath((Join-Path $profileDir 'screentime.db'))
 $leasePath = "$dbPath.owner"
 $log = Join-Path $profileDir 'app_log.txt'
-$firstRunDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Screeny'
+$firstRunDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreenyFirstRun'
 $hadFirstRunDir = Test-Path -LiteralPath $firstRunDir
 $sessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
 $identity = "$sessionId||$($dbPath.ToUpperInvariant())"
 $pipeHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity)))
-$pipeName = "Screeny.Activate.$pipeHash"
+$pipeName = "AdvancedScreeny.Activate.$pipeHash"
 
 function Test-Launch([string] $Case, [bool] $Startup, [int] $ExitCode, [string] $Diagnostic) {
     if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
