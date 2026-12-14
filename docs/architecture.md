@@ -1,3 +1,5 @@
+> Advanced Screeny modification. See [the new tracker and storage notes](advanced.md) for the additional metrics. The following describes the inherited dashboard.
+
 # How Screeny tracks and displays usage
 
 ## Startup and tracking
@@ -28,7 +30,7 @@ Screeny checks existing ledgers for corruption at startup. Periodic maintenance 
 
 Storage keys and report lookups use the Gregorian recording day regardless of the Windows calendar. Screeny does not rewrite older day keys. A visit previously saved under a different calendar key may still not appear on its recording day.
 
-The database path in code is `%LOCALAPPDATA%\ScreenTimeTracker\screentime.db`. Windows can redirect that path for packaged installs.
+The database path in code is `%LOCALAPPDATA%\AdvancedScreeny\screentime.db`. Windows can redirect that path for packaged installs.
 
 ## Dashboard
 
