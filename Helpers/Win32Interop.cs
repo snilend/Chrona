@@ -1,3 +1,4 @@
+// Modified for Advanced Screeny, December 2026.
 using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -91,9 +92,6 @@ internal static class Win32Interop
 
     [DllImport("user32.dll")]
     internal static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowTextW", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern int GetWindowTextNative(IntPtr hWnd, ref ushort lpString, int nMaxCount);
 
     [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")]
     private static extern IntPtr GetClassLongPtr(IntPtr window, int index);
@@ -197,14 +195,6 @@ internal static class Win32Interop
     internal static void ShowErrorMessageBox(string text, string caption, bool setForeground = false) =>
         MessageBox(IntPtr.Zero, text, caption, setForeground ? MB_ICONERROR | MB_SETFOREGROUND : MB_ICONERROR);
 
-    internal static int TryGetWindowText(IntPtr hWnd, Span<char> buffer)
-    {
-        if (hWnd == IntPtr.Zero || buffer.IsEmpty) return 0;
-        var raw = MemoryMarshal.Cast<char, ushort>(buffer);
-        int length = GetWindowTextNative(hWnd, ref MemoryMarshal.GetReference(raw), buffer.Length);
-        return length > 0 ? Math.Min(length, buffer.Length - 1) : 0;
-    }
-
     internal static string? TryGetProcessImagePath(int processId)
     {
         if (processId <= 0) return null;
@@ -251,7 +241,7 @@ internal static class Win32Interop
         finally { CloseHandle(process); }
     }
 
-    private static string? QueryProcessImagePath(IntPtr process)
+    internal static string? QueryProcessImagePath(IntPtr process)
     {
         Span<char> stackBuffer = stackalloc char[512];
         var stackRaw = MemoryMarshal.Cast<char, ushort>(stackBuffer);
