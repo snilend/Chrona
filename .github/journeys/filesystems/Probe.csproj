@@ -1,3 +1,4 @@
+<!-- Modified for Advanced Screeny, December 2026. -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -13,6 +14,6 @@
     <PackageReference Include="SQLite" Version="3.54.1" />
     <Compile Include="../../../Helpers/ApplicationProcessingHelper.cs;../../../Helpers/DashboardUsage.cs;../../../Helpers/TimeFormatter.cs" LinkBase="Production" />
     <Compile Include="../../../Models/AppUsageRecord.cs;../../../Models/ProcessFilter.cs;../../../Models/UsageSlice.cs" LinkBase="Production" />
-    <Compile Include="../../../Services/DatabaseService.cs;../../../Services/UsageReportSnapshot.cs;../../../Services/UsageSliceWriter.cs" LinkBase="Production" />
+    <Compile Include="../../../Services/ActivityStore.cs;../../../Services/ActivityBatch.cs;../../../Services/DatabaseService.cs;../../../Services/UsageReportSnapshot.cs;../../../Services/UsageSliceWriter.cs" LinkBase="Production" />
   </ItemGroup>
 </Project>
