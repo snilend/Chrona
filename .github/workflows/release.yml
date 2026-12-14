@@ -28,6 +28,11 @@ jobs:
           jq -e '.conclusion=="success" and (.event=="workflow_dispatch" or .event=="push") and .head_branch=="master" and .path==".github/workflows/installer.yml" and .head_repository.full_name==env.GH_REPO' run.json
           sha=$(jq -r .head_sha run.json)
           test "$sha" = "d89a5bd8d9412eb149e985420c48e291088b6e8b"
+          # The default-branch release commit can differ from the verified application
+          # source only in this publishing workflow. Refuse any application change.
+          release_sha=$(gh api "repos/$GH_REPO/branches/master" --jq '.commit.sha')
+          gh api "repos/$GH_REPO/compare/$sha...$release_sha" > compare.json
+          jq -e '(.status == "ahead" or .status == "identical") and all(.files[]; .filename == ".github/workflows/release.yml")' compare.json
           gh run download "$RUN_ID" -n Chrona-Setup-x64
           gh run download "$RUN_ID" -n Chrona-preview
           test -s Dashboard.png
@@ -35,4 +40,4 @@ jobs:
           test -s Chrona-Setup-x64.exe
           sha256sum Chrona-Setup-x64.exe > SHA256SUMS.txt
           if gh release view v1.8.0-preview.3 >/dev/null 2>&1; then exit 0; fi
-          gh release create v1.8.0-preview.3 Chrona-Setup-x64.exe SHA256SUMS.txt Dashboard.png Activity.png --target "$sha" --prerelease --title "Chrona 1.8.0 Preview 3 — Triad C" --notes "Triad C is now the app, taskbar, tray, shortcut, tile and installer icon. Running setup upgrades the previous preview in place and retains usage history. The Windows upgrade test verifies both the updated executable and the preserved database record. Download Chrona-Setup-x64.exe and run it on Windows 11 x64. The installer includes the runtimes and installs for the current user. Startup is optional. This preview is unsigned. Windows may show an unknown publisher warning. Usage history stays on the PC and survives uninstall. Very short background processes can be missed. Based on Screeny by Arno Gevorkyan under Apache 2.0."
+          gh release create v1.8.0-preview.3 Chrona-Setup-x64.exe SHA256SUMS.txt Dashboard.png Activity.png --target "$release_sha" --prerelease --title "Chrona 1.8.0 Preview 3 — Triad C" --notes "Triad C is now the app, taskbar, tray, shortcut, tile and installer icon. Running setup upgrades the previous preview in place and retains usage history. The Windows upgrade test verifies both the updated executable and the preserved database record. Download Chrona-Setup-x64.exe and run it on Windows 11 x64. The installer includes the runtimes and installs for the current user. Startup is optional. This preview is unsigned. Windows may show an unknown publisher warning. Usage history stays on the PC and survives uninstall. Very short background processes can be missed. Based on Screeny by Arno Gevorkyan under Apache 2.0. Verified installer source: $sha. Release commit differs only in release workflow configuration."
