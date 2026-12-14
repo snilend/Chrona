@@ -139,7 +139,7 @@ public sealed partial class MainWindow
             UsageChartLive,
             activeReport,
             _viewModel.SelectedDate,
-            _viewModel.SelectedEndDate, _overviewGraphMode);
+            _viewModel.SelectedEndDate);
         RefreshChartLabelPaint();
 
         var total = TimeFormatter.FormatTimeSpan(activeReport.Summary.Total);
@@ -229,16 +229,20 @@ public sealed partial class MainWindow
     {
         _isReloading = state == HistoryState.Loading;
         if (state == HistoryState.Ready) _hasShownHistory = true;
-        HistoryDashboard.Visibility = state == HistoryState.Ready ? Visibility.Visible : Visibility.Collapsed;
-        HistoryStatusPanel.Visibility = state == HistoryState.Ready ? Visibility.Collapsed : Visibility.Visible;
+        // Keep the previous complete dashboard on screen during queries.
+        HistoryDashboard.Visibility = Visibility.Visible;
+        HistoryStatusPanel.Visibility = Visibility.Visible;
+        HistoryStatusPanel.Opacity = state == HistoryState.Ready ? 0 : 1;
+        CardLayout.IsHitTestVisible = state == HistoryState.Ready;
         LoadingIndicator.IsActive = _isReloading;
-        LoadingIndicator.Visibility = _isReloading ? Visibility.Visible : Visibility.Collapsed;
+        LoadingIndicator.Opacity = _isReloading ? 1 : 0;
+        LoadingIndicator.Visibility = Visibility.Visible;
         HistoryStatus.Text = state switch
         {
-            HistoryState.Loading => "Loading history…",
+            HistoryState.Loading => "Updating selected dates…",
             HistoryState.Failed when _viewModel.PersistenceHealth == PersistenceHealthStatus.DamagedHistory
                 => "Chrona kept your damaged history file. Quit Chrona before moving the file or restoring a backup.",
-            HistoryState.Failed => "Couldn’t load history. Choose the date again to retry.",
+            HistoryState.Failed => "Couldn’t load selected dates. Choose another date to retry.",
             _ => string.Empty
         };
         if (state == HistoryState.Failed)
@@ -253,7 +257,7 @@ public sealed partial class MainWindow
         var end = _viewModel.SelectedEndDate?.Date;
         var dates = DatePickerPopup.FormatPeriod(start, end);
 
-        DatePickerButton.Content = DatePickerPopup.GetPresetLabel(start, end, today, null) ?? dates;
+
         SummaryTitle.Text = end.HasValue ? "Recorded screen time" : start == today ? "Screen time today" : "Screen time";
         RenderDateStrip(start, end);
         DateDisplay.Text = dates;
@@ -281,9 +285,9 @@ public sealed partial class MainWindow
         {
             TotalScreenTime.Text = total;
             RenderDistribution(report);
-            bool showIdle = report.Summary.IdleTotal.TotalSeconds >= 5;
+            bool showIdle = true;
             IdleRow.Visibility = showIdle ? Visibility.Visible : Visibility.Collapsed;
-            if (showIdle) IdleTimeValue.Text = TimeFormatter.FormatTimeSpan(report.Summary.IdleTotal);
+            IdleTimeValue.Text = TimeFormatter.FormatTimeSpan(report.Summary.IdleTotal);
 
             if (_viewModel.ShowAppTotals)
                 UpdateAppTotals(_viewModel.RankedApps, report.ListedApps);
@@ -308,8 +312,8 @@ public sealed partial class MainWindow
             }
             else
             {
-                MostUsedApp.Text = "None";
-                MostUsedAppTime.Text = TimeFormatter.FormatTimeSpan(TimeSpan.Zero);
+                MostUsedApp.Text = "No apps recorded";
+                MostUsedAppTime.Text = "—";
                 MostUsedIconHost.DataContext = null;
             }
         }
@@ -419,7 +423,7 @@ public sealed partial class MainWindow
             {
                 var finalizedRevision = Volatile.Read(ref _finalizedReportRevision);
                 var historicalVersion = _historicalReport.CaptureVersion();
-                var showAppTotals = isRange && _viewModel.ShowAppTotals;
+                var showAppTotals = isRange && (restoring ? _viewModel.ShowAppTotals : RangeListMode.SelectedIndex == 0);
                 var evidence = new UsageReportEvidence();
                 var loaded = await Task.Run(() => ReadSelectedReport(
                     start, end, isRange, includeLive, evidence, readRangeRows: isRange && !showAppTotals))
@@ -433,6 +437,16 @@ public sealed partial class MainWindow
                     if (attempt == 0) continue;
                 }
 
+                if (!restoring)
+                {
+                    _viewModel.Records.Clear();
+                    _viewModel.RankedApps.Clear();
+                    _viewModel.ShowAppTotals = showAppTotals;
+                    RangeListMode.Visibility = isRange ? Visibility.Visible : Visibility.Collapsed;
+                    AveragePanel.Visibility = isRange ? Visibility.Visible : Visibility.Collapsed;
+                    UpdatePeriodCaptions();
+                    ChartSelection.Text = "Select a bar to inspect its duration";
+                }
                 if (!isRange)
                 {
                     PublishDailyRows(loaded.Report.DetailRows!, evidence);

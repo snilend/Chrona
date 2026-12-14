@@ -40,9 +40,7 @@ public sealed partial class MainWindow
         _preferredEnd = null;
         var period = new ComboBox { ItemsSource = new[] { "Day", "Week", "Month", "Year", "All time", "Selected range" }, SelectedIndex = customEnd.HasValue ? 5 : 0 };
         var date = new Button { Content = DatePickerPopup.FormatPeriod(anchorDate, customEnd), CornerRadius = new CornerRadius(12), Padding = new Thickness(12,8,12,8) };
-        var chartStyle = new ComboBox { ItemsSource = new[] { "Bars", "Area", "Line" }, SelectedIndex = 0 };
         AutomationProperties.SetName(date, "Choose date in Chrona");
-        AutomationProperties.SetName(chartStyle, "Graph style");
         var app = new ComboBox { Header = "Application", IsTextSearchEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch };
         var metric = new ComboBox { ItemsSource = new[] { "Runtime", "Foreground", "Non-idle" }, SelectedIndex = 2 };
         AutomationProperties.SetName(period, "Period");
@@ -102,7 +100,7 @@ public sealed partial class MainWindow
         var graphPanel = new StackPanel { Spacing = 10, Padding = new Thickness(16), Children =
             {
                 new TextBlock { Text = "Activity timeline", FontSize = 23, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric, chartStyle } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric } },
                 graph, detail
             } };
         var intervalsPanel = new StackPanel { Padding = new Thickness(16), Spacing = 10, Children =
@@ -131,7 +129,7 @@ public sealed partial class MainWindow
         };
         var panel = new StackPanel
         {
-            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = 1500, Children =
+            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), Children =
             {
                 heading, intro,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period, date } },
@@ -142,10 +140,9 @@ public sealed partial class MainWindow
             }
         };
         ActivityPage.Children.Clear();
-        ActivityPage.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled });
+        ActivityPage.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch });
         ActivityPage.Visibility = Visibility.Visible;
-        DatePickerButton.Visibility = Visibility.Collapsed;
-        OverviewNav.ClearValue(Control.BackgroundProperty);
+                OverviewNav.ClearValue(Control.BackgroundProperty);
         OverviewNav.ClearValue(Control.ForegroundProperty);
         ActivityNav.Background = ChronaPalette.Brush(0xFF7460EB);
         ActivityNav.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
@@ -180,14 +177,16 @@ public sealed partial class MainWindow
             var selected = colors[m];
             var chartColor = new SKColor((byte)(selected >> 16), (byte)(selected >> 8), (byte)selected);
             var values = points.Select(p => p.Values[m] / 3600000d).ToArray();
-            graph.Series = chartStyle.SelectedIndex == 0
-                ? [new ColumnSeries<double> { Values = values, Name = captions[m], Fill = new SolidColorPaint(chartColor), Stroke = null, Rx = 6, Ry = 6, MaxBarWidth = 38 }]
-                : [new LineSeries<double> { Values = values, Name = captions[m], Stroke = new SolidColorPaint(chartColor) { StrokeThickness = 3 }, GeometrySize = 7,
-                    GeometryFill = new SolidColorPaint(chartColor), GeometryStroke = null, LineSmoothness = .6,
-                    Fill = chartStyle.SelectedIndex == 1 ? new SolidColorPaint(chartColor.WithAlpha(55)) : null }];
+            if (graph.Series?.FirstOrDefault() is ColumnSeries<double> bars)
+            {
+                bars.Values = values;
+                bars.Name = captions[m];
+                bars.Fill = new SolidColorPaint(chartColor);
+            }
+            else graph.Series = [new ColumnSeries<double> { Values = values, Name = captions[m], Fill = new SolidColorPaint(chartColor), Stroke = null, Rx = 6, Ry = 6, MaxBarWidth = 38 }];
             graph.XAxes = [new Axis { Labels = points.Select(p => p.Key.Split(' ')[0]).ToArray(), TextSize = 11, LabelsPaint = new SolidColorPaint(ink), MinStep = Math.Max(1, points.Length / 7), SeparatorsPaint = null }];
             graph.YAxes = [new Axis { MinLimit = 0, LabelsPaint = new SolidColorPaint(ink), TextSize = 11, Labeler = h => $"{h:0.#}h" }];
-            detail.Text = "Select a time period to compare all three metrics.";
+            detail.Text = points.Length > 0 ? "Select a bar or time period to compare all three metrics." : "No recorded intervals for this app and period.";
         }
 
         async Task Load(bool range)
@@ -232,12 +231,15 @@ public sealed partial class MainWindow
                     changing = false;
                     app.IsEnabled = totals.Count > 0;
                 }
-                timeline.ItemsSource = null;
-                graph.Series = Array.Empty<ISeries>();
-                foreach (var value in metricValues) value.Text = "–";
-                detail.Text = "";
-                summary.Text = "No activity recorded in this period.";
-                if (app.SelectedItem is not string selected) return;
+                if (app.SelectedItem is not string selected)
+                {
+                    timeline.ItemsSource = null;
+                    graph.Series = Array.Empty<ISeries>();
+                    foreach (var value in metricValues) value.Text = "—";
+                    detail.Text = "No recorded intervals yet.";
+                    summary.Text = "No activity recorded in this period.";
+                    return;
+                }
                 var rows = await Task.Run(() => _databaseService.Activity(from, to, selected));
                 if (request != version) return;
                 hourly = rows;
@@ -261,7 +263,6 @@ public sealed partial class MainWindow
             int desired = customEnd.HasValue ? 5 : period.SelectedIndex == 5 ? 0 : period.SelectedIndex;
             if (period.SelectedIndex != desired) period.SelectedIndex = desired; else await Load(true);
         };
-        chartStyle.SelectionChanged += (_, _) => Draw();
         graph.DataPointerDown += (_, points) =>
         {
             var hit = points.FirstOrDefault();
@@ -345,8 +346,7 @@ public sealed partial class MainWindow
             ActivityNav.ClearValue(Control.ForegroundProperty);
             OverviewNav.Background = ChronaPalette.Brush(0xFF7460EB);
             OverviewNav.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
-            DatePickerButton.Visibility = Visibility.Visible;
-            AnimateEntrance(OverviewContent);
+                        AnimateEntrance(OverviewContent);
         }
     }
 }

@@ -2,6 +2,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Shapes;
+using Windows.Foundation;
 using Microsoft.UI.Xaml.Automation;
 using LiveChartsCore.Kernel;
 using LiveChartsCore.Kernel.Sketches;
@@ -17,7 +19,6 @@ public sealed partial class MainWindow
     private TaskCompletionSource? _activityClosed;
     private string? _preferredApp;
     private DateTime? _preferredEnd;
-    private int _overviewGraphMode;
     private string? _dateStripKey;
     private DashboardReport _designReport = DashboardReport.Empty;
     private DateTime _peakDay;
@@ -31,6 +32,8 @@ public sealed partial class MainWindow
         var top = apps.Take(4).ToArray();
         double other = apps.Skip(4).Sum(a => a.Duration.TotalSeconds);
         string key = string.Join("|", top.Select(a => $"{a.ProcessName}:{Math.Round(a.Duration.TotalMinutes)}")) + $"|{Math.Round(other / 60)}";
+        RingValue.Text = apps.Length.ToString();
+        TopCardNote.Text = apps.Length == 0 ? "Nothing recorded for these dates yet. Your activity will appear here automatically." : "Explore the app to see runtime, foreground and active usage.";
         DistributionLabel.Text = apps.Length == 0 ? "No recorded activity yet" :
             $"{apps.Length} {(apps.Length == 1 ? "application" : "applications")}  ·  activity breakdown";
         double sum = apps.Sum(x => x.Duration.TotalSeconds);
@@ -48,54 +51,75 @@ public sealed partial class MainWindow
         if (_distributionKey == key) return;
         _distributionKey = key;
         UsageDistribution.Children.Clear();
-        UsageDistribution.ColumnDefinitions.Clear();
         DistributionLegend.Children.Clear();
-        DistributionLegend.ColumnDefinitions.Clear();
         DistributionLegend.RowDefinitions.Clear();
-        for (int i = 0; i < 2; i++)
-            DistributionLegend.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        for (int i = 0; i < 3; i++)
-            DistributionLegend.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
+        DistributionLegend.ColumnDefinitions.Clear();
+        DistributionLegend.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        double angle = -90;
         foreach (var item in top)
             AddSegment(item.ProcessName, item.Duration.TotalSeconds, ChronaPalette.ForApp(item.ProcessName), item.Record.DisplayName);
         if (other > 0) AddSegment(null, other, ChronaPalette.Brush(0xFFB9B4DE), "Other apps");
-
-        void AddSegment(string? name, double seconds, Brush color, string label)
+        if (sum <= 0)
         {
-            int column = UsageDistribution.ColumnDefinitions.Count;
-            UsageDistribution.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(seconds, GridUnitType.Star) });
-            string percent = sum > 0 ? $"{100 * seconds / sum:0.#}%" : "0%";
-            string description = $"{label} · {TimeFormatter.FormatTimeSpan(TimeSpan.FromSeconds(seconds))} · {percent}";
-            var bar = new Button { Background = color, BorderThickness = new Thickness(0), Padding = new Thickness(0),
-                MinWidth = 0, MinHeight = 0, CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 0, 2, 0) };
-            AutomationProperties.SetName(bar, description);
-            AutomationProperties.SetAutomationId(bar, $"UsageSegment{column}");
-            Grid.SetColumn(bar, column);
-            ToolTipService.SetToolTip(bar, description);
-            bar.Click += (_, _) => SelectSegment(bar, name);
-            AttachMotion(bar, 1.07, 0.96);
-            UsageDistribution.Children.Add(bar);
-            var title = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis,
-                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-            var percentText = new TextBlock { Text = percent, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-            var legendBody = new Grid { ColumnSpacing = 6 };
-            legendBody.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            legendBody.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            legendBody.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            legendBody.Children.Add(new Border { Width = 9, Height = 9, Background = color, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center });
-            Grid.SetColumn(title, 1); legendBody.Children.Add(title);
-            Grid.SetColumn(percentText, 2); legendBody.Children.Add(percentText);
-            var legend = new Button { Content = legendBody, Padding = new Thickness(7, 4, 7, 4), MinHeight = 29, MinWidth = 0,
-                CornerRadius = new CornerRadius(9), Background = ChronaPalette.Brush(0x25FFFFFF),
+            DistributionLegend.Children.Add(new TextBlock { Text = "No usage to compare yet. Pick another day or let Chrona record your activity.", TextWrapping = TextWrapping.Wrap, Opacity = .72, FontSize = 13 });
+        }
+
+        void AddSegment(string? name, double seconds, SolidColorBrush color, string label)
+        {
+            int column = DistributionLegend.RowDefinitions.Count;
+            double sweep = 360 * seconds / sum;
+            double gap = Math.Min(3, sweep * .15);
+            double begin = angle + gap / 2;
+            double length = sweep - gap;
+            angle += sweep;
+            Point At(double deg)
+            {
+                double radians = deg * Math.PI / 180;
+                return new Point(100 + 77 * Math.Cos(radians), 100 + 77 * Math.Sin(radians));
+            }
+            var figure = new PathFigure { StartPoint = At(begin) };
+            // Split a complete circle into two arcs, since equal endpoints are ambiguous.
+            int count = length > 180 ? 2 : 1;
+            for (int i = 1; i <= count; i++)
+                figure.Segments.Add(new ArcSegment { Point = At(begin + length * i / count), Size = new Size(77, 77), SweepDirection = SweepDirection.Clockwise });
+            var geometry = new PathGeometry();
+            geometry.Figures.Add(figure);
+            var gradient = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+            var c = color.Color;
+            gradient.GradientStops.Add(new GradientStop { Offset = 0, Color = Windows.UI.Color.FromArgb(255,
+                (byte)Math.Min(255,c.R+46),(byte)Math.Min(255,c.G+46),(byte)Math.Min(255,c.B+46)) });
+            gradient.GradientStops.Add(new GradientStop { Offset = 1, Color = c });
+            var arc = new Microsoft.UI.Xaml.Shapes.Path { Data = geometry, Stroke = gradient, StrokeThickness = 19,
+                StrokeStartLineCap = PenLineCap.Flat, StrokeEndLineCap = PenLineCap.Flat };
+            string percent = $"{100 * seconds / sum:0.#}%";
+            string duration = TimeFormatter.FormatTimeSpan(TimeSpan.FromSeconds(seconds));
+            string description = $"{label} · {duration} · {percent}";
+            ToolTipService.SetToolTip(arc, description);
+            arc.PointerEntered += (_, _) => arc.StrokeThickness = 24;
+            arc.PointerExited += (_, _) => arc.StrokeThickness = 19;
+            arc.PointerPressed += (_, e) => { e.Handled = true; SelectSegment(arc, name); };
+            UsageDistribution.Children.Add(arc);
+            var body = new Grid { ColumnSpacing = 7 };
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            body.Children.Add(new Border { Width = 10, Height = 10, Background = gradient, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center });
+            var title = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+            var sub = new TextBlock { Text = duration, FontSize = 11, Opacity = .70 };
+            var stack = new StackPanel { Spacing = 2, Children = { title, sub } };
+            Grid.SetColumn(stack, 1); body.Children.Add(stack);
+            var shareText = new TextBlock { Text = percent, VerticalAlignment = VerticalAlignment.Center, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12 };
+            Grid.SetColumn(shareText, 2); body.Children.Add(shareText);
+            DistributionLegend.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var legend = new Button { Content = body, Padding = new Thickness(7, 5, 7, 5), MinHeight = 38, MinWidth = 0,
+                CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(24,128,128,160)),
                 BorderThickness = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
-            Grid.SetRow(legend, column / 2); Grid.SetColumn(legend, column % 2);
-            legend.Click += (_, _) => SelectSegment(legend, name);
+            Grid.SetRow(legend, column);
             AutomationProperties.SetName(legend, description);
-            AutomationProperties.SetAutomationId(legend, $"UsageLegend{column}");
+            AutomationProperties.SetAutomationId(legend, $"UsageSegment{column}");
             ToolTipService.SetToolTip(legend, description);
-            AttachMotion(legend, 1.025, 0.97);
+            legend.Click += (_, _) => SelectSegment(legend, name);
+            AttachMotion(legend, 1.018, .98);
             DistributionLegend.Children.Add(legend);
         }
     }
@@ -116,6 +140,7 @@ public sealed partial class MainWindow
 
     private void OpenDetail(string? process)
     {
+        if (_isReloading) return;
         _preferredApp = process?.ToLowerInvariant();
         _preferredEnd = _viewModel.SelectedEndDate;
         Activity_Click(this, new RoutedEventArgs());
@@ -213,17 +238,6 @@ public sealed partial class MainWindow
         }, mode == "day" ? null : today);
     }
 
-    private void GraphMode_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || !int.TryParse(button.Tag?.ToString(), out _overviewGraphMode)) return;
-        foreach (var b in new[] { BarsButton, AreaButton, LineButton })
-        {
-            b.ClearValue(Control.BackgroundProperty); b.ClearValue(Control.ForegroundProperty);
-        }
-        button.Background = ChronaPalette.Brush(0xFF7460EB); button.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
-        ChartSelection.Text = "Select a point to inspect its duration";
-        UpdateUsageChart();
-    }
     private void OverviewGraph_DataPointerDown(IChartView chart, IEnumerable<ChartPoint> points)
     {
         var point = points.FirstOrDefault();
@@ -271,16 +285,19 @@ public sealed partial class MainWindow
         QuickPeriods.VerticalAlignment = VerticalAlignment.Center;
     }
 
-    private void LowerGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    private bool? _wideCards;
+    private void CardLayout_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (UsageListView == null || UsageChartLive == null) return;
-        bool wide = e.NewSize.Width >= 880;
-        UsageChartLive.Height = Math.Clamp(DashboardRoot.ActualHeight * .30, 235, 420);
-        UsageListView.MaxHeight = Math.Clamp(DashboardRoot.ActualHeight * .43, 330, 600);
-        LowerGrid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.45 : 1, GridUnitType.Star);
-        LowerGrid.ColumnDefinitions[1].Width = new GridLength(wide ? 1 : 0, GridUnitType.Star);
-        Grid.SetColumn(UsageListView, wide ? 1 : 0);
-        Grid.SetRow(UsageListView, wide ? 0 : 1);
+        if (ScreenCard == null || TopCard == null || ChartCard == null || UsageListView == null || InsightGrid == null) return;
+        bool wide = e.NewSize.Width >= 760;
+        if (_wideCards == wide) return;
+        _wideCards = wide;
+        CardLayout.ColumnDefinitions[1].Width = new GridLength(wide ? 1 : 0, GridUnitType.Star);
+        Grid.SetRow(TopCard, wide ? 0 : 1); Grid.SetColumn(TopCard, wide ? 1 : 0);
+        Grid.SetRow(ChartCard, wide ? 1 : 2);
+        Grid.SetRow(UsageListView, wide ? 1 : 3); Grid.SetColumn(UsageListView, wide ? 1 : 0);
+        Grid.SetRow(InsightGrid, wide ? 2 : 4);
+        UsageChartLive.Height = wide ? 255 : 225;
     }
 
     private void OverviewNav_Click(object sender, RoutedEventArgs e) => _activityClosed?.TrySetResult();

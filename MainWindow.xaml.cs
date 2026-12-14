@@ -408,15 +408,7 @@ public sealed partial class MainWindow : Window, IDisposable
             _viewModel.SelectedDate = start;
             _viewModel.SelectedEndDate = end;
             _liveGate.SetViewScope(start, end);
-            RangeListMode.Visibility = end.HasValue ? Visibility.Visible : Visibility.Collapsed;
-            _viewModel.ShowAppTotals = end.HasValue && RangeListMode.SelectedIndex == 0;
-            _viewModel.Records.Clear();
-            _viewModel.RankedApps.Clear();
-            AveragePanel.Visibility = end.HasValue ? Visibility.Visible : Visibility.Collapsed;
 
-            UpdatePeriodCaptions();
-
-            await Task.Delay(50);
             if (IsCurrentUsageView(revision) && IsDashboardVisible)
                 await LoadCurrentSelectionAsync(restoring: false);
         }

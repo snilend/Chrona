@@ -310,7 +310,6 @@ namespace ScreenTimeTracker.Helpers
 
         private static void ApplySeries(LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart, List<double> values, SKColor color, int mode)
         {
-            if (mode == 0)
             {
                 if (chart.Series?.FirstOrDefault() is ColumnSeries<double> bars) { bars.Values = values; return; }
                 var series = CreateColumnSeries(values, color);
@@ -318,15 +317,6 @@ namespace ScreenTimeTracker.Helpers
                 chart.Series = [series];
                 return;
             }
-            var fill = mode == 1 ? new SolidColorPaint(color.WithAlpha(55)) : null;
-            if (chart.Series?.FirstOrDefault() is LineSeries<double> line)
-            {
-                line.Fill = fill; line.Values = values; return;
-            }
-            chart.Series = [new LineSeries<double> { Name = "Usage", Values = values, Fill = fill,
-                Stroke = new SolidColorPaint(color) { StrokeThickness = 3 }, GeometrySize = 7,
-                GeometryFill = new SolidColorPaint(color), GeometryStroke = null, LineSmoothness = .65,
-                AnimationsSpeed = ChartMotion() }];
         }
 
         internal static void UpdateUsageChart(

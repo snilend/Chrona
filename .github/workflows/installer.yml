@@ -62,9 +62,9 @@ jobs:
       - name: Install the previous release and seed local history before upgrading
         run: |
           $ErrorActionPreference = 'Stop'
-          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.3/Chrona-Setup-x64.exe'
+          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.4/Chrona-Setup-x64.exe'
           Invoke-WebRequest $previous -OutFile PreviousSetup.exe
-          if ((Get-FileHash PreviousSetup.exe).Hash -ne 'd8b40dc7e44aabd1eee0972428ada65f5dbbdd71c1345c845dc30ca439305c30') { throw 'Unexpected previous installer' }
+          if ((Get-FileHash PreviousSetup.exe).Hash -ne 'd15e71480122d93b34516a2cc208b27b9f43707dd374fde72742521a99becbc6') { throw 'Unexpected previous installer' }
           $old = Start-Process .\PreviousSetup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($old.ExitCode) { throw "Previous setup failed $($old.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
@@ -101,7 +101,7 @@ jobs:
           if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
           if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
           $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
-          if ($version -ne "1.8.0-preview.4") { throw "Unexpected installed version: $version" }
+          if ($version -ne "1.8.0-preview.5") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
@@ -212,13 +212,14 @@ jobs:
             $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
             Start-Sleep -Milliseconds 700
           }
-          Invoke-Button Area
-          Invoke-Button Line
-          Invoke-Button Bars
-          Invoke-Button 'Choose dates'
+          Invoke-Button 'Open Chrona calendar'
           Invoke-Button 'Previous month'
           Invoke-Button Cancel
-          Write-Host 'Overview graph styles and custom calendar verified'
+          Invoke-Button 'Previous period'
+          Start-Sleep 1
+          Save-Preview Empty
+          Invoke-Button Today
+          Write-Host 'Custom calendar and empty-day navigation verified'
           @'
           import sqlite3,os,datetime
           db=sqlite3.connect(os.path.join(os.environ['LOCALAPPDATA'],'AdvancedScreeny','screentime.db'))
@@ -252,6 +253,7 @@ jobs:
           name: Chrona-preview
           path: |
             Dashboard.png
+            Empty.png
             Activity.png
           if-no-files-found: error
           retention-days: 2
