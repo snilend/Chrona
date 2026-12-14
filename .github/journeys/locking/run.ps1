@@ -1,3 +1,4 @@
+# Modified for Advanced Screeny, December 2026.
 param(
     [Parameter(Mandatory)][string] $App,
     [Parameter(Mandatory)][string] $Output,
@@ -6,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
-$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenTimeTracker'
+$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
 if ((Test-Path -LiteralPath $profileDir) -or (Get-Process Screeny -ErrorAction SilentlyContinue)) {
     throw 'Save, Reset and tray Exit: expected no existing Screeny profile or process, found one'
 }
