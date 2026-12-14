@@ -1,0 +1,100 @@
+name: Chrona design preview
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49317938328
+          name: Chrona-Setup-x64
+      - name: Populate the disposable runner with example activity
+        shell: python
+        run: |
+          import os, sqlite3, datetime as dt
+          from pathlib import Path
+          folder=Path(os.environ['LOCALAPPDATA'])/'AdvancedScreeny'
+          folder.mkdir()
+          db=sqlite3.connect(folder/'screentime.db')
+          db.execute('''CREATE TABLE app_usage (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, process_name TEXT NOT NULL,
+            app_name TEXT, start_time TEXT NOT NULL, end_time TEXT, duration INTEGER,
+            is_focused INTEGER DEFAULT 0, last_updated TEXT)''')
+          db.execute('pragma user_version=2')
+          day=dt.date.today()
+          apps={'Code':'Visual Studio Code','msedge':'Microsoft Edge','WindowsTerminal':'Windows Terminal','Spotify':'Spotify','notepad':'Notepad','Idle / Away':'Idle / Away'}
+          for name,h,m,mins in [('msedge',7,40,18),('Code',8,3,48),('WindowsTerminal',8,51,9),('Code',9,0,42),('msedge',9,42,18),('Idle / Away',10,0,21),('notepad',10,21,12),('Code',10,33,27),('Spotify',11,0,15),('msedge',11,15,32),('Code',12,0,36),('WindowsTerminal',12,36,19),('Code',13,0,40),('msedge',14,8,22)]:
+            start=dt.datetime.combine(day,dt.time(h,m))
+            end=start+dt.timedelta(minutes=mins)
+            db.execute('INSERT INTO app_usage VALUES(NULL,?,?,?,?,?,?,0,?)',(day.isoformat(),name,apps[name],start.isoformat(),end.isoformat(),mins*60000,end.isoformat()))
+          db.commit()
+          db.close()
+      - name: Capture the installed Windows UI on the disposable desktop
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((Get-FileHash Chrona-Setup-x64.exe).Hash -ne 'c92491debdcabed772d18340d0599f7750e3d381cbc9b1ff8d5a80f369581efc') { throw 'Unexpected installer' }
+          Start-Process .\Chrona-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class DesktopPreview {
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+          }
+          '@
+          [DesktopPreview]::SetProcessDPIAware()
+          $exe="$env:LOCALAPPDATA\Programs\Chrona\Chrona.exe"
+          $p=Start-Process $exe -PassThru
+          Start-Sleep 7
+          $p.Refresh()
+          $win=$p.MainWindowHandle
+          if (!$win -or $p.MainWindowTitle -ne 'Chrona') {throw 'No application window'}
+          $screen=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $w=[Math]::Min(1000,$screen.Width-20)
+          $h=[Math]::Min(900,$screen.Height-20)
+          [DesktopPreview]::SetWindowPos($win,[IntPtr](-1),10,10,$w,$h,64)
+          [DesktopPreview]::SetForegroundWindow($win)
+          function Save-Preview([string]$name) {
+            Start-Sleep 3
+            if ([DesktopPreview]::GetForegroundWindow() -ne $win) {throw 'Chrona must be in front'}
+            $image=New-Object System.Drawing.Bitmap ($w-16),($h-9)
+            $graphics=[Drawing.Graphics]::FromImage($image)
+            $graphics.CopyFromScreen(18,11,0,0,$image.Size)
+            $image.Save("$pwd\$name.png",[Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $image.Dispose()
+          }
+          Save-Preview Dashboard
+          @'
+          import sqlite3,os,datetime
+          db=sqlite3.connect(os.path.join(os.environ['LOCALAPPDATA'],'AdvancedScreeny','screentime.db'))
+          for h,m in enumerate([48,42,27,0,36,40,0],8):
+              db.execute("INSERT OR REPLACE INTO activity VALUES (?,?,0,'code',3600000,?,?, 'fixture')",(datetime.date.today().isoformat(),h,m*60000,max(0,m-3)*60000))
+          db.commit()
+          '@ | python -
+          $root=[Windows.Automation.AutomationElement]::FromHandle($win)
+          $condition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),'Activity'
+          $button=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
+          $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Save-Preview Activity
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: Chrona-preview
+          path: |
+            Dashboard.png
+            Activity.png
+          if-no-files-found: error
+          retention-days: 2
