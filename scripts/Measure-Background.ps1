@@ -4,14 +4,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $process = Get-Process -Id $ProcessId
-if ($process.ProcessName -ne 'Screeny') { throw 'Select the PID of the Advanced Screeny executable.' }
+if ($process.ProcessName -ne 'Chrona') { throw 'Select the PID of the Chrona executable.' }
 $cpu = $process.TotalProcessorTime
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $memory = [Collections.Generic.List[double]]::new()
 while ($timer.Elapsed.TotalSeconds -lt $Seconds) {
     Start-Sleep -Seconds 5
     $process.Refresh()
-    if ($process.HasExited) { throw 'Screeny exited during measurement.' }
+    if ($process.HasExited) { throw 'Chrona exited during measurement.' }
     $memory.Add($process.WorkingSet64 / 1MB)
 }
 $elapsed = $timer.Elapsed.TotalSeconds
