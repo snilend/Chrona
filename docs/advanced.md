@@ -1,10 +1,10 @@
-# Advanced Screeny engineering notes
+# Chrona engineering notes
 
-The fork starts at ArnoGevorkyan/Screeny commit `3dc9dae`. It keeps the upstream x64 WinUI host, Mica, charts, tray, input and media logic for the original dashboard, finalized visit queue, file identity checks and SQLite schema validation. The app package, activation pipe, profile and first-run marker are separate. Do not copy the fork database into upstream Screeny. Its schema allowlist will reject the additional tables.
+The fork starts at ArnoGevorkyan/Screeny commit `3dc9dae`. It keeps the upstream x64 WinUI host, Mica, charts, tray, input and media logic for the original dashboard, finalized visit queue, file identity checks and SQLite schema validation. The app package, activation pipe, profile and first-run marker are separate. Do not copy the fork database into upstream Chrona. Its schema allowlist will reject the additional tables.
 
 ## Reading the numbers
 
-The original dashboard shows Screeny's media-aware usage and idle records. Open **Activity** for a snapshot of the independent measurements. Select an anchor date, calendar period, executable and metric. Weeks start on Monday. Select a timeline row for its exact comparison. Hourly bars use the recorded local offset. Longer views group by day, month or year. Missing periods have no bar. The longest bar is the peak for the selected metric. Reopen to refresh.
+The original dashboard shows Chrona's media-aware usage and idle records. Open **Activity** for a snapshot of the independent measurements. Select an anchor date, calendar period, executable and metric. Weeks start on Monday. Select a timeline row for its exact comparison. Hourly bars use the recorded local offset. Longer views group by day, month or year. Missing periods have no bar. The longest bar is the peak for the selected metric. Reopen to refresh.
 
 * Runtime measures the union of observed process lifetimes per case-insensitive executable basename in this Windows session while tracking is enabled and the computer is awake. Multiprocess apps count once. Unrelated programs with identical basenames are combined. Helpers with distinct names are separate. Inaccessible processes and entries excluded by ProcessFilter are omitted. Resident suspended apps can count toward runtime. This measures presence, not CPU time.
 * Foreground counts the observed owner of the current foreground window, including idle. The app uses the existing WinEvent hook with a two-second fallback. Lock, display off and away mode suppress foreground while runtime continues. Host processes can appear in place of apps they host.
@@ -22,7 +22,7 @@ SQLite is plaintext. SQLCipher would require replacing the native provider, migr
 
 ## Windows verification still required
 
-1. Build on Windows 11 x64 using [the build guide](development.md). Use a fork-owned certificate matching CN=AdvancedScreeny for signed MSIX. A manual Windows build workflow is included. Two upstream destructive journey scripts are restricted to the original repository and disposable hosted machines. Do not run these against a personal profile.
+1. Build on Windows 11 x64 using [the build guide](development.md). Use a fork-owned certificate matching CN=Chrona for signed MSIX. A manual Windows build workflow is included. Two upstream destructive journey scripts are restricted to the original repository and disposable hosted machines. Do not run these against a personal profile.
 2. Run both test projects. The process lifetime test creates a short-lived Windows child in a disposable directory and compares its recorded time with its actual exit time.
 3. In a clean standard-user session, run two instances of one app with overlap. Compare a stopwatch to their union. Alternate focus, leave one app idle past five minutes, resume input and inspect the three totals. Verify locked and display-off time separately. Repeat with suspend, hibernate, pause, a forced crash after checkpoint and timezone changes.
 4. Exercise every period, long process names, empty history, keyboard selection, high contrast, 100–200% scaling, light and dark themes and the minimum window size. Check export and deletion with a disposable profile. Confirm offline launch and monitor outbound traffic with OS diagnostics.

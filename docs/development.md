@@ -1,8 +1,8 @@
-# Build and test Screeny
+# Build and test Chrona
 
 ## Build on Windows
 
-Use Windows 11 x64 for local development. Screeny is a WinUI 3 desktop app, so a Linux build doesn't replace a Windows build.
+Use Windows 11 x64 for local development. Chrona is a WinUI 3 desktop app, so a Linux build doesn't replace a Windows build.
 
 1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). For the exact SDK version CI uses, check the [Windows build workflow](../.github/workflows/windows-build.yml). The [app project](../ScreenTimeTracker.csproj) declares the target framework, Windows App SDK, and Windows SDK build tools.
 2. From the repository root, run the same x64 build command as CI in PowerShell:
