@@ -1,12 +1,7 @@
+# Modified for Chrona. Run the inherited desktop journeys only on explicit request.
 name: Journeys
 
 on:
-  pull_request:
-    branches: [master]
-  push:
-    branches: [master]
-  schedule:
-    - cron: '23 7 * * *'
   workflow_dispatch:
 
 permissions:

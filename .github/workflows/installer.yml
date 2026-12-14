@@ -1,0 +1,75 @@
+name: Chrona installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build self-contained Windows app
+        run: |
+          dotnet build ScreenTimeTracker.csproj -c Release -p:Platform=x64 -p:AssemblyName=Chrona -p:GenerateAppxPackageOnBuild=false -p:AppxPackageSigningEnabled=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = @(Get-ChildItem bin -Recurse -Filter Chrona.exe)
+          if ($exe.Count -ne 1) { throw "Expected one executable" }
+          Copy-Item $exe[0].Directory.FullName payload -Recurse
+          Get-ChildItem payload -Recurse -Filter *.pdb | Remove-Item
+      - name: Compile per-user installer
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
+          & $compiler Chrona.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-FileHash dist/*.exe | Format-List
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Chrona-Setup-x64
+          path: dist/Chrona-Setup-x64.exe
+          if-no-files-found: error
+      - name: Run tracking tests
+        run: dotnet test ScreenTimeTracker.Core.Tests
+      - name: Run ledger tests
+        if: always()
+        run: dotnet test ScreenTimeTracker.Ledger.Tests
+  verify:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Chrona-Setup-x64
+      - name: Install, open the window, verify SQLite creation and uninstall
+        run: |
+          $setup = Start-Process .\Chrona-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if ($setup.ExitCode) { throw "Setup failed $($setup.ExitCode)" }
+          $dir = "$env:LOCALAPPDATA\Programs\Chrona"
+          $app = Start-Process "$dir\Chrona.exe" -PassThru
+          try {
+            for ($i=0; $i -lt 45; $i++) {
+              Start-Sleep 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Exited $($app.ExitCode)" }
+              if ($app.MainWindowTitle -eq 'Chrona' -and $app.Responding -and (Test-Path "$env:LOCALAPPDATA\AdvancedScreeny\screentime.db")) { break }
+            }
+            if ($i -ge 45) { throw "Window or database unavailable" }
+            Start-Sleep 5
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding) { throw 'App failed after startup' }
+            Write-Host 'Chrona window responsive and database present'
+          } finally {
+            Get-Content "$env:LOCALAPPDATA\AdvancedScreeny\app_log.txt" -ErrorAction SilentlyContinue
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
+          $uninstall = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($uninstall.ExitCode -or (Test-Path "$dir\Chrona.exe")) { throw 'Uninstall failed' }
