@@ -1,3 +1,4 @@
+// Modified for Chrona.
 using System.Collections.ObjectModel;
 using LiveChartsCore.SkiaSharpView.Painting;
 using Microsoft.UI.Dispatching;
@@ -236,7 +237,7 @@ public sealed partial class MainWindow
         {
             HistoryState.Loading => "Loading history…",
             HistoryState.Failed when _viewModel.PersistenceHealth == PersistenceHealthStatus.DamagedHistory
-                => "Screeny kept your damaged history file. Quit Screeny before moving the file or restoring a backup.",
+                => "Chrona kept your damaged history file. Quit Chrona before moving the file or restoring a backup.",
             HistoryState.Failed => "Couldn’t load history. Choose the date again to retry.",
             _ => string.Empty
         };

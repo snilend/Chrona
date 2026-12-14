@@ -1,4 +1,4 @@
-// Modified for Advanced Screeny, December 2026.
+// Modified for Chrona, December 2026.
 using System.Runtime.InteropServices;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
@@ -208,7 +208,7 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         try
         {
-            AppWindow.Title = "Screeny";
+            AppWindow.Title = "Chrona";
             AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
             AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
             AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
@@ -286,7 +286,7 @@ public sealed partial class MainWindow : Window, IDisposable
         UpdatePeriodCaptions();
         RegisterPowerNotifications();
 
-        _trayIconHelper?.AddIcon(App.StartedFromWindowsStartup ? "Screeny - Running in background" : "Screeny");
+        _trayIconHelper?.AddIcon(App.StartedFromWindowsStartup ? "Chrona - Running in background" : "Chrona");
 
         SetTrackingRequested(true);
         _trackingStatusNameCallbackToken = TrackingStatusButton.RegisterPropertyChangedCallback(AutomationProperties.NameProperty, (_, _) =>
@@ -480,8 +480,8 @@ public sealed partial class MainWindow : Window, IDisposable
                     Activate();
                     var choice = await ShowDialogAsync(
                         "Usage hasn’t been saved yet",
-                        "Screeny is still waiting for the database. Exiting now can lose unsaved usage.",
-                        "Keep Screeny open",
+                        "Chrona is still waiting for the database. Exiting now can lose unsaved usage.",
+                        "Keep Chrona open",
                         "Exit without saving");
                     if (choice != ContentDialogResult.Primary || _disposed) return;
                 }
@@ -522,7 +522,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
             var confirmed = await ShowDialogAsync(
                 "Delete current usage history?",
-                "You can't undo this. Screeny keeps its diagnostic logs.",
+                "You can't undo this. Chrona keeps its diagnostic logs.",
                 "Cancel",
                 "Delete",
                 xamlRoot);
@@ -557,7 +557,7 @@ public sealed partial class MainWindow : Window, IDisposable
                 }
 
                 title = ok ? "Current usage history deleted" : "Deletion failed";
-                message = ok ? "Screeny kept its diagnostic logs." : "Could not clear the database.";
+                message = ok ? "Chrona kept its diagnostic logs." : "Could not clear the database.";
             }
             catch (Exception ex)
             {
@@ -640,7 +640,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
         var (unsaved, lost) = _sliceWriter.Stop();
         if (unsaved > 0)
-            App.WriteToLog($"Screeny closed with {unsaved} unsaved finalized usage slices.");
+            App.WriteToLog($"Chrona closed with {unsaved} unsaved finalized usage slices.");
         if (lost && _viewModel.PersistenceHealth != PersistenceHealthStatus.HistoryIncomplete)
             App.WriteToLog("One or more finalized usage slices could not be saved.");
 

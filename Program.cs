@@ -1,4 +1,4 @@
-// Modified for Advanced Screeny, December 2026.
+// Modified for Chrona, December 2026.
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
@@ -55,7 +55,7 @@ internal static class Program
             {
                 return startupRequested || leaseOutcome.ActivatedOwner
                     ? 0
-                    : ReportLaunchFailure("Screeny launch failed: activation owner lookup failed.", reportToUser);
+                    : ReportLaunchFailure("Chrona launch failed: activation owner lookup failed.", reportToUser);
             }
 
             using var user = WindowsIdentity.GetCurrent();
@@ -93,7 +93,7 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            return ReportLaunchFailure($"Screeny launch failed: {ex.GetType().Name} (0x{ex.HResult:X8}).", reportToUser);
+            return ReportLaunchFailure($"Chrona launch failed: {ex.GetType().Name} (0x{ex.HResult:X8}).", reportToUser);
         }
     }
 
@@ -168,7 +168,7 @@ internal static class Program
         catch (Exception ex) when (stopping.IsCancellationRequested || ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
             if (!stopping.IsCancellationRequested)
-                App.WriteToLog($"Screeny activation listener stopped: 0x{ex.HResult:X8}.");
+                App.WriteToLog($"Chrona activation listener stopped: 0x{ex.HResult:X8}.");
         }
     }
 
@@ -180,7 +180,7 @@ internal static class Program
             try { accepted.TrySetResult(app.TryAcceptRelaunch()); }
             catch (Exception ex)
             {
-                App.LogException("Activating the existing Screeny window failed", ex);
+                App.LogException("Activating the existing Chrona window failed", ex);
                 accepted.TrySetResult(false);
             }
         }))

@@ -1,4 +1,4 @@
-// Modified for Advanced Screeny, December 2026.
+// Modified for Chrona, December 2026.
 using System.Diagnostics;
 using System.Text;
 using Microsoft.UI.Xaml;
@@ -110,8 +110,8 @@ public partial class App : Application
 
     internal static void ShowLaunchError() =>
         Win32Interop.ShowErrorMessageBox(
-            "Screeny couldn't open. Try opening it again.\n\nIf it's already running, select the Screeny icon in the notification area.",
-            "Screeny", setForeground: true);
+            "Chrona couldn't open. Try opening it again.\n\nIf it's already running, select the Chrona icon in the notification area.",
+            "Chrona", setForeground: true);
 
     private static void ShowErrorAndExit(string eventName, string message, Exception ex)
     {
