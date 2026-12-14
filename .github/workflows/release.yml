@@ -1,9 +1,8 @@
 name: Publish verified Chrona preview
 on:
-  workflow_run:
-    workflows: ["Chrona installer"]
-    types: [completed]
+  push:
     branches: [master]
+    paths: [.github/workflows/release.yml]
   workflow_dispatch:
     inputs:
       run_id:
@@ -15,14 +14,13 @@ permissions:
   contents: write
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '6dd1d037ab96d1f664c3a535c7bd7567ca1bdcac')
     runs-on: ubuntu-latest
     steps:
       - name: Verify source and publish the tested installer
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+          RUN_ID: ${{ inputs.run_id || '49381520865' }}
         run: |
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
@@ -36,4 +34,5 @@ jobs:
           test -s Activity.png
           test -s Chrona-Setup-x64.exe
           sha256sum Chrona-Setup-x64.exe > SHA256SUMS.txt
-          gh release create v1.8.0-preview.2 Chrona-Setup-x64.exe SHA256SUMS.txt Dashboard.png Activity.png --target "$sha" --prerelease --title "Chrona 1.8.0 Preview 2 for Windows 11" --notes "Redesigned Chrona with a colorful dashboard, interactive app activity explorer, and animated graphs. Download Chrona-Setup-x64.exe and run it on Windows 11 x64. The installer includes the runtimes and installs for the current user. Startup is optional. This preview is unsigned. Windows may show an unknown publisher warning. Usage history stays on the PC and survives uninstall. Very short background processes can be missed. Based on Screeny by Arno Gevorkyan under Apache 2.0."
+          if gh release view v1.8.0-preview.2-redesign >/dev/null 2>&1; then exit 0; fi
+          gh release create v1.8.0-preview.2-redesign Chrona-Setup-x64.exe SHA256SUMS.txt Dashboard.png Activity.png --target "$sha" --prerelease --title "Chrona — redesigned preview for Windows 11" --notes "Redesigned Chrona with a colorful dashboard, interactive app activity explorer, and animated graphs. Download Chrona-Setup-x64.exe and run it on Windows 11 x64. The installer includes the runtimes and installs for the current user. Startup is optional. This preview is unsigned. Windows may show an unknown publisher warning. Usage history stays on the PC and survives uninstall. Very short background processes can be missed. Based on Screeny by Arno Gevorkyan under Apache 2.0."
