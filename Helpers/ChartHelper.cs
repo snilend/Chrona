@@ -259,18 +259,10 @@ namespace ScreenTimeTracker.Helpers
         }
 
 #if !UNIT_TEST
-        private static SKColor GetSeriesColor()
-        {
-            try
-            {
-                if (Application.Current?.Resources is { } resources &&
-                    resources.TryGetValue("SystemAccentColor", out object? accentColorObj) &&
-                    accentColorObj is Windows.UI.Color accentColor)
-                    return new SKColor(accentColor.R, accentColor.G, accentColor.B);
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or COMException) { }
-            return SKColors.DodgerBlue;
-        }
+        private static SKColor GetSeriesColor() => new(119, 97, 220);
+
+        private static TimeSpan ChartMotion() => new Windows.UI.ViewManagement.UISettings().AnimationsEnabled
+            ? TimeSpan.FromMilliseconds(350) : TimeSpan.Zero;
 
         private static SolidColorPaint CreateSeparatorPaint() => new(SKColors.LightGray.WithAlpha(100));
 
@@ -309,6 +301,9 @@ namespace ScreenTimeTracker.Helpers
             {
                 Values = values,
                 Fill = new SolidColorPaint(seriesColor),
+                Rx = 6, Ry = 6,
+                MaxBarWidth = 42,
+                AnimationsSpeed = ChartMotion(),
                 Stroke = null,
                 Name = "Usage"
             };
@@ -443,13 +438,11 @@ namespace ScreenTimeTracker.Helpers
                 else
                 {
                     var series = CreateColumnSeries(values, seriesColor);
-                    series.Padding = 0;
-                    series.AnimationsSpeed = TimeSpan.Zero;
-                    series.EasingFunction = null;
+                    series.Padding = 5;
                     chart.Series = [series];
                 }
 
-                chart.AnimationsSpeed = TimeSpan.Zero;
+                chart.AnimationsSpeed = ChartMotion();
                 chart.XAxes = CreateXAxes(labels, useShortLabels ? 0 : 45, 1);
                 chart.YAxes = CreateYAxes(1, 0.25);
             }

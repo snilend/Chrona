@@ -33,6 +33,8 @@ public class AppUsageRecord : INotifyPropertyChanged
         : EndTime > StartTime;
 
 #if !UNIT_TEST
+    public Microsoft.UI.Xaml.Media.SolidColorBrush ChronaColor => Helpers.ChronaPalette.ForApp(ProcessName);
+
     private BitmapImage? _appIcon;
     private bool _loadingIcon;
     private bool _hasResolvedIcon;

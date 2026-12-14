@@ -200,7 +200,7 @@ public sealed partial class MainWindow
     private void RefreshChartLabelPaint()
     {
         if (_disposed || _exitCommitted || UsageChartLive is not { IsLoaded: true, XAxes: { } xAxes, YAxes: { } yAxes }) return;
-        var ink = UsageChartLive.ActualTheme == ElementTheme.Dark ? SKColors.White : SKColors.Black;
+        var ink = UsageChartLive.ActualTheme == ElementTheme.Dark ? new SKColor(187, 188, 210) : new SKColor(105, 108, 136);
         if (_windowTheme?.HighContrast == true)
         {
             var color = _chartColors.UIElementColor(UIElementType.WindowText);
@@ -254,7 +254,7 @@ public sealed partial class MainWindow
         var dates = DatePickerPopup.FormatPeriod(start, end);
 
         DatePickerButton.Content = DatePickerPopup.GetPresetLabel(start, end, today, _datePickerPopup.CommittedPreset) ?? dates;
-        SummaryTitle.Text = end.HasValue ? "Screen Time Summary" : "Daily Screen Time Summary";
+        SummaryTitle.Text = end.HasValue ? "Recorded screen time" : "Screen time today";
         DateDisplay.Text = dates;
         ViewModePanel.Visibility = end.HasValue || start == today || start == today.AddDays(-1)
             ? Visibility.Collapsed
@@ -279,6 +279,7 @@ public sealed partial class MainWindow
         try
         {
             TotalScreenTime.Text = total;
+            RenderDistribution(report);
             bool showIdle = report.Summary.IdleTotal.TotalSeconds >= 5;
             IdleRow.Visibility = showIdle ? Visibility.Visible : Visibility.Collapsed;
             if (showIdle) IdleTimeValue.Text = TimeFormatter.FormatTimeSpan(report.Summary.IdleTotal);
