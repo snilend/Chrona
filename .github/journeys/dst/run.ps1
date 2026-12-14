@@ -1,3 +1,4 @@
+# Modified for Advanced Screeny, December 2026.
 param(
     [Parameter(Mandatory = $true)][string] $App,
     [Parameter(Mandatory = $true)][string] $Output
@@ -8,7 +9,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 if (-not [IO.Path]::IsPathFullyQualified($App) -or -not [IO.Path]::IsPathFullyQualified($Output)) { throw 'App and Output must be absolute paths.' }
 if (-not (Test-Path -LiteralPath $App -PathType Leaf) -or [IO.Path]::GetFileName($App) -ne 'Screeny.exe') { throw 'App must be an existing Screeny.exe.' }
 if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or -not [Environment]::UserInteractive -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0) { throw 'An interactive x64 Windows desktop is required.' }
-$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenTimeTracker'
+$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
 $outputFull = [IO.Path]::GetFullPath($Output).TrimEnd('\')
 if ($outputFull -ieq $profile -or $outputFull.StartsWith($profile + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Output cannot be inside the test profile.' }
 if ((Test-Path -LiteralPath $profile) -or (Get-Process Screeny -ErrorAction SilentlyContinue)) { throw 'Refusing existing ScreenTimeTracker profile or Screeny process.' }
