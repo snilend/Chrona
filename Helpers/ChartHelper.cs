@@ -374,7 +374,6 @@ namespace ScreenTimeTracker.Helpers
                 bool hasUsage = nonZeroHours.Count > 0;
                 if (!hasUsage)
                 {
-                    hourlySlots[now.Hour << 1] = 0.001;
                     hasSlot[now.Hour << 1] = true;
                     nonZeroHours.Add(now.Hour);
                 }
@@ -506,7 +505,6 @@ namespace ScreenTimeTracker.Helpers
 
                 if (allZero || maxValue < 0.001)
                 {
-                    values[todayIndex >= 0 ? todayIndex : values.Count - 1] = 0.001;
                     maxValue = 0.001;
                 }
 

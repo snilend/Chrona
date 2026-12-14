@@ -40,9 +40,10 @@ public sealed partial class MainWindow
         BalanceValue.Text = recorded > 0 ? $"{balance:0}%" : "—";
         BalanceBar.Value = balance;
         TopShareValue.Text = sum > 0 ? $"{share:0}%" : "—";
+        AppCountValue.Text = apps.Length.ToString();
         TopShareBar.Value = Math.Clamp(share, 0, 100);
         TopAppButton.IsEnabled = report.MostUsed.Record != null;
-        TopShareCard.IsEnabled = TopAppButton.IsEnabled;
+        AppsInsightCard.IsEnabled = apps.Length > 0;
         RenderPeak(report);
         if (_distributionKey == key) return;
         _distributionKey = key;
@@ -70,6 +71,7 @@ public sealed partial class MainWindow
                 MinWidth = 0, MinHeight = 0, CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 0, 2, 0) };
             AutomationProperties.SetName(bar, description);
+            AutomationProperties.SetAutomationId(bar, $"UsageSegment{column}");
             Grid.SetColumn(bar, column);
             ToolTipService.SetToolTip(bar, description);
             bar.Click += (_, _) => SelectSegment(bar, name);
@@ -91,6 +93,7 @@ public sealed partial class MainWindow
             Grid.SetRow(legend, column / 2); Grid.SetColumn(legend, column % 2);
             legend.Click += (_, _) => SelectSegment(legend, name);
             AutomationProperties.SetName(legend, description);
+            AutomationProperties.SetAutomationId(legend, $"UsageLegend{column}");
             ToolTipService.SetToolTip(legend, description);
             AttachMotion(legend, 1.025, 0.97);
             DistributionLegend.Children.Add(legend);
@@ -121,6 +124,8 @@ public sealed partial class MainWindow
     {
         if (_designReport.MostUsed.Record is { } app) OpenDetail(app.ProcessName);
     }
+
+    private void AppsInsight_Click(object sender, RoutedEventArgs e) => OpenDetail(null);
 
     private async void Balance_Click(object sender, RoutedEventArgs e)
     {

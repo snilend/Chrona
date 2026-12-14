@@ -36,7 +36,7 @@ public sealed partial class MainWindow
         string? preferred = _preferredApp;
         _preferredApp = null;
         DateTime anchorDate = _viewModel.SelectedDate;
-        DateTime? customEnd = _preferredEnd;
+        DateTime? customEnd = _preferredEnd ?? _viewModel.SelectedEndDate;
         _preferredEnd = null;
         var period = new ComboBox { ItemsSource = new[] { "Day", "Week", "Month", "Year", "All time", "Selected range" }, SelectedIndex = customEnd.HasValue ? 5 : 0 };
         var date = new Button { Content = DatePickerPopup.FormatPeriod(anchorDate, customEnd), CornerRadius = new CornerRadius(12), Padding = new Thickness(12,8,12,8) };
@@ -64,6 +64,7 @@ public sealed partial class MainWindow
             tile.Click += (_, _) => metric.SelectedIndex = pick;
             AttachMotion(tile, 1.025, .97);
             AutomationProperties.SetName(tile, $"Show {captions[i]} graph");
+            AutomationProperties.SetAutomationId(tile, $"ActivityMetric{i}");
             Grid.SetColumn(tile, i);
             metricCards.Children.Add(tile);
         }

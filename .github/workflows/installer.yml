@@ -226,16 +226,24 @@ jobs:
               db.execute("INSERT OR REPLACE INTO activity VALUES (?,?,0,'code',3600000,?,?, 'fixture')",(datetime.date.today().isoformat(),h,m*60000,max(0,m-3)*60000))
           db.commit()
           '@ | python -
-          $all=$root.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-          $segment=$null
-          foreach ($element in $all) {
-            if ($element.Current.Name -like 'Visual Studio Code ·*' -and $element.Current.ControlType -eq [Windows.Automation.ControlType]::Button) { $segment=$element; break }
-          }
-          if (!$segment) { throw 'Clickable usage segment missing' }
-          $segment.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
           Start-Sleep 2
-          Invoke-Button 'Show Runtime graph'
-          Invoke-Button 'Show Non-idle graph'
+          $root=[Windows.Automation.AutomationElement]::FromHandle($win)
+          function Invoke-Id([string]$id) {
+            $condition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty),$id
+            $control=$null
+            for ($attempt=0; $attempt -lt 15; $attempt++) {
+              $control=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
+              if ($control -and $control.Current.IsEnabled) { break }
+              Start-Sleep -Milliseconds 400
+            }
+            if (!$control) { throw "Missing interactive control: $id" }
+            $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Milliseconds 700
+          }
+          Invoke-Id UsageSegment0
+          Start-Sleep 2
+          Invoke-Id ActivityMetric0
+          Invoke-Id ActivityMetric2
           Write-Host 'Usage segment opens app details and metric cards change the graph'
           Save-Preview Activity
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
