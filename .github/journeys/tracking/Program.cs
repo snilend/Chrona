@@ -1,3 +1,4 @@
+// Modified for Advanced Screeny, December 2026.
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
@@ -104,7 +105,7 @@ internal static partial class Probe
         if (trackingJourney)
         {
             string marker = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Screeny", ".firstrun");
+                "AdvancedScreenyFirstRun", ".firstrun");
             Need(File.Exists(marker), "establishedProfileAfterClockJourneys");
         }
         var app = Start(args[0], owned, trackingJourney ? "note=--startup-archive" : null);

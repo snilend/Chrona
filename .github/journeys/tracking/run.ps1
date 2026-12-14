@@ -1,3 +1,4 @@
+# Modified for Advanced Screeny, December 2026.
 param(
     [string]$App,
     [string]$Output,
@@ -25,7 +26,7 @@ $transcript = $false
 $work = $null
 $originalZone = $null
 $stoppedClockServices = [Collections.Generic.List[string]]::new()
-$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenTimeTracker'
+$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
 
 try {
     if (-not [IO.Path]::IsPathFullyQualified($App) -or -not [IO.Path]::IsPathFullyQualified($Output)) {

@@ -1,3 +1,4 @@
+# Modified for Advanced Screeny, December 2026.
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $root = New-Item -ItemType Directory -Path ([IO.Path]::Combine($env:RUNNER_TEMP, "tracking-exit-$([guid]::NewGuid())"))
@@ -6,7 +7,7 @@ $testProbe = [IO.Path]::Combine($root.FullName, 'Probe.cmd')
 
 function Join-Path($Path, $ChildPath) {
     switch ($ChildPath) {
-        'ScreenTimeTracker' { $testProfile }
+        'AdvancedScreeny' { $testProfile }
         'Probe.exe' { $testProbe }
         default { Microsoft.PowerShell.Management\Join-Path $Path $ChildPath }
     }
