@@ -1,0 +1,137 @@
+name: Build and verify Chrona Prism preview
+on:
+  push:
+    branches: ['release/1.8.0-preview.2']
+    paths: ['.github/workflows/prism-preview-release.yml']
+concurrency:
+  group: chrona-prism-preview-2
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build self-contained Windows app
+        run: |
+          dotnet build ScreenTimeTracker.csproj -c Release -p:Platform=x64 -p:AssemblyName=Chrona -p:GenerateAppxPackageOnBuild=false -p:AppxPackageSigningEnabled=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = @(Get-ChildItem bin -Recurse -Filter Chrona.exe)
+          if ($exe.Count -ne 1) { throw "Expected one executable" }
+          Copy-Item $exe[0].Directory.FullName payload -Recurse
+          Get-ChildItem payload -Recurse -Filter *.pdb | Remove-Item
+      - name: Compile per-user installer
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
+          & $compiler Chrona.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-FileHash dist/*.exe | Format-List
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Chrona-Setup-x64
+          path: dist/Chrona-Setup-x64.exe
+          if-no-files-found: error
+      - name: Run tracking tests
+        run: dotnet test ScreenTimeTracker.Core.Tests
+      - name: Run ledger tests
+        if: always()
+        run: dotnet test ScreenTimeTracker.Ledger.Tests
+  verify:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Chrona-Setup-x64
+      - name: Install, open the window, verify SQLite creation and uninstall
+        run: |
+          $setup = Start-Process .\Chrona-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if ($setup.ExitCode) { throw "Setup failed $($setup.ExitCode)" }
+          $dir = "$env:LOCALAPPDATA\Programs\Chrona"
+          $app = Start-Process "$dir\Chrona.exe" -PassThru
+          try {
+            for ($i=0; $i -lt 45; $i++) {
+              Start-Sleep 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Exited $($app.ExitCode)" }
+              if ($app.MainWindowTitle -eq 'Chrona' -and $app.Responding -and (Test-Path "$env:LOCALAPPDATA\AdvancedScreeny\screentime.db")) { break }
+            }
+            if ($i -ge 45) { throw "Window or database unavailable" }
+            Start-Sleep 5
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding) { throw 'App failed after startup' }
+            Write-Host 'Chrona window responsive and database present'
+            Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+            @'
+          import sqlite3,os,datetime
+          db=sqlite3.connect(os.path.join(os.environ['LOCALAPPDATA'],'AdvancedScreeny','screentime.db'))
+          for hour in (8,9,10):
+              db.execute("INSERT OR REPLACE INTO activity VALUES (?,?,0,'PrismFixture',3600000,1800000,900000,'prism-release-test')",(datetime.date.today().isoformat(),hour))
+          db.commit()
+          '@ | python -
+            if ($LASTEXITCODE) { throw 'Activity fixture could not be seeded' }
+            $treeScope = [Windows.Automation.TreeScope]::Descendants
+            $root = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+            function Find-Named([string]$name) {
+              $condition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::NameProperty, $name)
+              return $root.FindFirst($treeScope, $condition)
+            }
+            $activity = $null
+            for ($n = 0; !$activity -and $n -lt 15; $n++) {
+              $activity = Find-Named 'Activity'
+              if (!$activity) { Start-Sleep 1 }
+            }
+            if (!$activity) { throw 'Activity button unavailable' }
+            $activity.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $chart = $null
+            $ranking = $null
+            $total = $null
+            for ($n = 0; $n -lt 20; $n++) {
+              $chart = Find-Named 'Activity over time'
+              $ranking = Find-Named 'Most used'
+              $total = Find-Named '45m 0s'
+              if ($chart -and $ranking -and $total) { break }
+              Start-Sleep 1
+            }
+            if (!$chart -or !$ranking -or !$total -or $app.HasExited -or !$app.Responding) {
+              throw "Awake Prism did not display the 45-minute activity fixture. Chart=$([bool]$chart) MostUsed=$([bool]$ranking) Total=$([bool]$total)"
+            }
+            Write-Host 'Prism Activity opened and displayed the expected active time'
+          } finally {
+            Get-Content "$env:LOCALAPPDATA\AdvancedScreeny\app_log.txt" -ErrorAction SilentlyContinue
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
+          $uninstall = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($uninstall.ExitCode -or (Test-Path "$dir\Chrona.exe")) { throw 'Uninstall failed' }
+
+  publish:
+    needs: [package, verify]
+    if: github.repository == 'snilend/Chrona' && github.ref == 'refs/heads/release/1.8.0-preview.2'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Chrona-Setup-x64
+      - name: Publish new Prism prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -s Chrona-Setup-x64.exe
+          sha256sum Chrona-Setup-x64.exe > SHA256SUMS.txt
+          gh release create v1.8.0-preview.2 Chrona-Setup-x64.exe SHA256SUMS.txt --repo "$GH_REPO" --target "$GITHUB_SHA" --prerelease --latest=false --title "Chrona 1.8.0 Preview 2 — Prism" --notes "Prism redesigns Activity with a three-metric chart, an app ranking and transitions. Windows 11 x64. This is an unsigned preview. Usage history stays on the PC. The previous preview remains available."
