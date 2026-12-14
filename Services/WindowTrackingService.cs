@@ -1,3 +1,4 @@
+// Modified for Advanced Screeny, December 2026.
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
 using System;
@@ -15,7 +16,7 @@ namespace ScreenTimeTracker.Services
 {
     public class WindowTrackingService : IDisposable
     {
-        private const int PollIntervalMs = 500;
+        private const int PollIntervalMs = 2000;
         private const int MaxPidCacheEntries = 64;
         private const int MaxExeCacheEntries = 128;
 
@@ -75,6 +76,9 @@ namespace ScreenTimeTracker.Services
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
 
+        [DllImport("kernel32.dll")]
+        private static extern uint GetTickCount();
+
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
@@ -95,7 +99,7 @@ namespace ScreenTimeTracker.Services
 #if UNIT_TEST
             int now = TickCountForTest();
 #else
-            int now = Environment.TickCount;
+            int now = unchecked((int)GetTickCount());
 #endif
             return TimeSpan.FromMilliseconds(Math.Max(0, unchecked(now - (int)tick)));
         }
@@ -636,16 +640,8 @@ namespace ScreenTimeTracker.Services
             unchanged = false;
             return title;
 #else
-            Span<char> buffer = stackalloc char[256];
-            int length = Win32Interop.TryGetWindowText(handle, buffer);
-            var span = buffer[..length];
-            if (expectedTitle != null && span.SequenceEqual(expectedTitle.AsSpan()))
-            {
-                unchanged = true;
-                return expectedTitle;
-            }
-            unchanged = false;
-            return length > 0 ? new string(span) : string.Empty;
+            unchanged = expectedTitle == string.Empty;
+            return string.Empty;
 #endif
         }
 
@@ -1243,11 +1239,14 @@ namespace ScreenTimeTracker.Services
         }
 
 #if !UNIT_TEST
+        internal event Action? ForegroundChanged;
+
         private void OnWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
             if (eventType == EVENT_SYSTEM_FOREGROUND && hwnd != IntPtr.Zero && TryGetTrackingGeneration(out int generation))
             {
                 long observation = NextObservation();
+                ForegroundChanged?.Invoke();
                 Task.Run(() => CheckActiveWindow(generation, hwnd, observation));
             }
         }

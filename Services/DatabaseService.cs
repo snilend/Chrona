@@ -1,3 +1,4 @@
+// Modified for Advanced Screeny, December 2026.
 using Microsoft.Data.Sqlite;
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
@@ -15,7 +16,7 @@ using System.Text.RegularExpressions;
 
 namespace ScreenTimeTracker.Services
 {
-    public class DatabaseService : IDisposable
+    public partial class DatabaseService : IDisposable
     {
         private const int LatestSchemaVersion = 2;
         private const int BusyTimeoutMilliseconds = 5000;
@@ -23,6 +24,8 @@ namespace ScreenTimeTracker.Services
         private const string FinalizedSliceIndex = "idx_app_usage_finalized_slice_unique";
         private static readonly (string Name, string Sql)[] LedgerObjects =
         [
+            ("activity", ActivitySchema),
+            ("activity_settings", SettingsSchema),
             ("idx_app_usage_date", "CREATE INDEX idx_app_usage_date ON app_usage(date)"),
             ("idx_app_usage_process_name", "CREATE INDEX idx_app_usage_process_name ON app_usage(process_name)"),
             (FinalizedSliceIndex, """
@@ -40,7 +43,7 @@ namespace ScreenTimeTracker.Services
         private readonly string _dbPath;
         internal static string DefaultDatabasePath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ScreenTimeTracker", "screentime.db");
+            "AdvancedScreeny", "screentime.db");
         private const int ReadCacheSizeKiB = 1024;
         private const int ShrinkMemoryRowThreshold = 2048;
         private const int MaxCachedDays = 1096;
@@ -1725,7 +1728,7 @@ namespace ScreenTimeTracker.Services
                 using (var cmd = connection.CreateCommand())
                 {
                     cmd.Transaction = tx;
-                    cmd.CommandText = "DELETE FROM app_usage;";
+                    cmd.CommandText = "DELETE FROM app_usage; DELETE FROM activity;";
                     cmd.ExecuteNonQuery();
                     tx.Commit();
                     deleteCommitted = true;
