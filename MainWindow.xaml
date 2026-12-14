@@ -58,7 +58,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE80F;" FontSize="15"/><TextBlock Text="Overview"/></StackPanel>
                 </Button>
                 <Button x:Name="ActivityNav" Content="Activity" Click="Activity_Click" CornerRadius="12" Padding="15,9"/>
-                <Button x:Name="DatePickerButton" Content="Today" Click="DatePickerButton_Click" CornerRadius="12" Padding="13,9"/>
+                <Button x:Name="DatePickerButton" Content="Today" AutomationProperties.Name="Choose dates" Click="DatePickerButton_Click" CornerRadius="12" Padding="13,9"/>
             </StackPanel>
             <Button x:Name="TrackingStatusButton" Grid.Column="1" CornerRadius="20" Padding="13,9"
                     Click="TrackingStatusButton_Click" AutomationProperties.Name="{Binding TrackingStatusText}" AutomationProperties.LiveSetting="Polite">
@@ -73,11 +73,27 @@
             <TextBlock x:Name="HistoryStatus" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
         <ScrollViewer x:Name="HistoryDashboard" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" ZoomMode="Disabled">
-            <StackPanel Spacing="18" Margin="24,4,24,24">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Your time." FontSize="32" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="DateDisplay" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="14"/>
+            <StackPanel Spacing="16" Margin="24,4,24,24" MaxWidth="1500" HorizontalAlignment="Stretch" x:Name="OverviewContent">
+                <Grid RowSpacing="7" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Your time." FontSize="30" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="DateDisplay" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+                    </StackPanel>
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="7">
+                    <Button Content="Today" Click="Period_Click" Tag="day" CornerRadius="13"/>
+                    <Button Content="7 days" Click="Period_Click" Tag="week" CornerRadius="13"/>
+                    <Button Content="Month" Click="Period_Click" Tag="month" CornerRadius="13"/>
+                    <Button Content="Year" Click="Period_Click" Tag="year" CornerRadius="13"/>
                 </StackPanel>
+                </Grid>
+                <Grid Background="{ThemeResource ChronaSurface}" CornerRadius="20" Padding="13,10" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Button x:Name="PreviousDay" Content="‹" FontSize="22" MinWidth="38" CornerRadius="12" Click="PreviousDay_Click" AutomationProperties.Name="Previous period"/>
+                    <Grid Grid.Column="1" x:Name="DateStrip" ColumnSpacing="5"/>
+                    <Button x:Name="NextDay" Grid.Column="2" Content="›" FontSize="22" MinWidth="38" CornerRadius="12" Click="NextDay_Click" AutomationProperties.Name="Next period"/>
+                </Grid>
                 <Grid ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="3*"/>
@@ -96,13 +112,16 @@
                             <TextBlock x:Name="SummaryTitle" Text="Screen time" Foreground="#F4EEFF" FontWeight="SemiBold" FontSize="14"/>
                             <TextBlock x:Name="TotalScreenTime" Text="0h 0m" Foreground="White" FontSize="38" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             <TextBlock x:Name="DistributionLabel" Text="Your recorded activity" Foreground="#F4EEFF" FontSize="13"/>
-                            <Grid x:Name="UsageDistribution" Height="12" Background="#33FFFFFF" CornerRadius="6"/>
-                            <TextBlock Text="App usage across the selected period" Foreground="#F4EEFF" FontSize="12" TextWrapping="Wrap"/>
+                            <Grid x:Name="UsageDistribution" Height="25" Background="#33FFFFFF" CornerRadius="10"/>
+                            <Grid x:Name="DistributionLegend" ColumnSpacing="6" RowSpacing="5"/>
+
+                            <TextBlock Text="Select an app to explore its activity" Foreground="#F4EEFF" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
-                    <Grid Grid.Column="1" Background="{ThemeResource ChronaSurface}" CornerRadius="24" Padding="20">
+                    <Grid Grid.Column="1" Background="{ThemeResource ChronaSurface}" CornerRadius="24" Padding="18">
                         <StackPanel Spacing="12" VerticalAlignment="Center">
                             <TextBlock Text="Top app" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontWeight="SemiBold"/>
+                            <Button x:Name="TopAppButton" Click="TopApp_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12" CornerRadius="18" Background="{ThemeResource ChronaRaised}">
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <Grid x:Name="MostUsedIconHost" Width="44" Height="44" CornerRadius="14" Background="#807CCF">
@@ -113,11 +132,11 @@
                                     <TextBlock x:Name="MostUsedApp" Text="None" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                     <TextBlock x:Name="MostUsedAppTime" Text="0h 0m" FontSize="21" FontWeight="SemiBold"/>
                                 </StackPanel>
-                            </Grid>
+                            </Grid></Button>
                             <Grid x:Name="IdleRow" Visibility="Collapsed" ColumnSpacing="5">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="Idle time" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <TextBlock x:Name="IdleTimeValue" Grid.Column="1" FontWeight="SemiBold" Text="0h 0m"/>
+                                <TextBlock x:Name="IdleTimeValue" Grid.Column="1" HorizontalAlignment="Left" FontWeight="SemiBold" Text="0h 0m"/>
                             </Grid>
                             <Grid x:Name="AveragePanel" Visibility="Collapsed" ColumnSpacing="5">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -131,20 +150,26 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid x:Name="ChartCard" Background="{ThemeResource ChronaSurface}" CornerRadius="24" Padding="20">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Spacing="2">
                             <TextBlock x:Name="ChartTitleLabel" Text="Activity rhythm" FontSize="21" FontWeight="SemiBold"/>
                             <TextBlock x:Name="ChartTimeValue" Text="0h 0m" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,9,0,0">
+                                <Button x:Name="BarsButton" Background="#7460EB" Foreground="White" Content="Bars" Tag="0" Click="GraphMode_Click" CornerRadius="9"/>
+                                <Button x:Name="AreaButton" Content="Area" Tag="1" Click="GraphMode_Click" CornerRadius="9"/>
+                                <Button x:Name="LineButton" Content="Line" Tag="2" Click="GraphMode_Click" CornerRadius="9"/>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" x:Name="ViewModePanel" Visibility="Collapsed" Background="{ThemeResource ChronaRaised}" CornerRadius="12" Padding="9,6">
                             <TextBlock x:Name="ViewModeLabel" Text="Hourly view" FontSize="13"/>
                         </StackPanel>
                     </Grid>
-                    <helpers:HourlyChartHost Grid.Row="1" Margin="0,20,0,0">
-                        <lvc:CartesianChart x:Name="UsageChartLive" Height="196" Loaded="Chart_Loaded" TooltipPosition="Top"/>
+                    <helpers:HourlyChartHost Grid.Row="1" Margin="0,12,0,0">
+                        <lvc:CartesianChart x:Name="UsageChartLive" Height="260" Loaded="Chart_Loaded" DataPointerDown="OverviewGraph_DataPointerDown" TooltipPosition="Top"/>
                     </helpers:HourlyChartHost>
+                    <TextBlock Grid.Row="2" x:Name="ChartSelection" Text="Select a point to inspect its duration" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="2,10,0,0"/>
                 </Grid>
                 <ListView x:Name="UsageListView" Grid.Row="1"
                           ItemsSource="{x:Bind _viewModel.ListedRecords, Mode=OneWay}"
@@ -152,7 +177,7 @@
                           BorderBrush="{ThemeResource ChronaLine}"
                           BorderThickness="1"
                           CornerRadius="24"
-                          MaxHeight="380" IsItemClickEnabled="True" ItemClick="UsageItem_Click" SelectionMode="None">
+                          MaxHeight="450" IsItemClickEnabled="True" ItemClick="UsageItem_Click" SelectionMode="None">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -166,7 +191,7 @@
                                     <ColumnDefinition Width="36"/>
                                     <ColumnDefinition Width="12"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="96"/>
+                                    <ColumnDefinition Width="24"/>
                                 </Grid.ColumnDefinitions>
                                 <Border Background="{x:Bind ChronaColor}" Width="36" Height="36" CornerRadius="11"/>
                                 <FontIcon Foreground="White" Glyph="&#xECAA;"
@@ -179,15 +204,14 @@
                                        AutomationProperties.AccessibilityView="Raw"
                                        Width="36" Height="24"
                                        Stretch="Uniform"/>
-                                <TextBlock Text="{x:Bind DisplayName}"
+                                <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center"><TextBlock Text="{x:Bind DisplayName}"
                                            ToolTipService.ToolTip="{x:Bind DisplayName}"
-                                           Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" FontWeight="SemiBold"
                                            Margin="0,0,12,0"
                                            TextTrimming="CharacterEllipsis"
                                            HorizontalAlignment="Left"/>
-                                <TextBlock Text="{x:Bind FormattedDuration, Mode=OneWay}"
-                                           Grid.Column="3" FontWeight="SemiBold" VerticalAlignment="Center"
-                                           HorizontalAlignment="Right"/>
+                                <TextBlock Text="{x:Bind FormattedDuration, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                </StackPanel><FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="13" Opacity="0.5" VerticalAlignment="Center"/>
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -221,10 +245,36 @@
                                 <ComboBoxItem Content="Individual visits"/>
                             </ComboBox>
                             <TextBlock Text="Your apps" FontSize="21" Grid.Row="1" Grid.ColumnSpan="3" Style="{ThemeResource BodyStrongTextBlockStyle}" HorizontalAlignment="Left"/>
-                            <TextBlock Text="Duration" Grid.Row="1" Grid.Column="3" Style="{ThemeResource BodyStrongTextBlockStyle}" HorizontalAlignment="Right"/>
+
                         </Grid>
                     </ListView.Header>
                 </ListView>
+                </Grid>
+                <TextBlock Text="Usage insights" FontSize="23" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                <Grid ColumnSpacing="12" x:Name="InsightGrid">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Button x:Name="BalanceCard" Click="Balance_Click" CornerRadius="22" Background="{ThemeResource ChronaSurface}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="18" VerticalAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Usage balance" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="BalanceValue" Text="—" FontSize="30" FontWeight="SemiBold" Foreground="#36C9AC"/>
+                            <ProgressBar x:Name="BalanceBar" Height="8" Minimum="0" Maximum="100" Foreground="#36C9AC"/>
+                            <TextBlock Text="Screen time / recorded time" FontSize="12" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" x:Name="TopShareCard" Click="TopApp_Click" CornerRadius="22" Background="{ThemeResource ChronaSurface}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="18" VerticalAlignment="Stretch">
+                        <StackPanel Spacing="8"><TextBlock Text="Top app share" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="TopShareValue" Text="—" FontSize="30" FontWeight="SemiBold" Foreground="#9B83FA"/>
+                            <ProgressBar x:Name="TopShareBar" Height="8" Minimum="0" Maximum="100" Foreground="#9B83FA"/>
+                            <TextBlock Text="Explore your most-used app" FontSize="12" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" x:Name="PeakCard" Click="Peak_Click" CornerRadius="22" Background="{ThemeResource ChronaSurface}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="18" VerticalAlignment="Stretch">
+                        <StackPanel Spacing="8"><TextBlock Text="Busiest period" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="PeakValue" Text="—" FontSize="27" FontWeight="SemiBold" Foreground="#E991B3" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="PeakDuration" Text="No recorded activity" FontSize="13" TextWrapping="Wrap"/>
+                            <TextBlock Text="Inspect activity graph" FontSize="12" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </StackPanel>
         </ScrollViewer>

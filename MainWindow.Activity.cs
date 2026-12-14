@@ -35,8 +35,14 @@ public sealed partial class MainWindow
         _activityClosed = closed;
         string? preferred = _preferredApp;
         _preferredApp = null;
-        var period = new ComboBox { ItemsSource = new[] { "Day", "Week", "Month", "Year", "All time" }, SelectedIndex = 0 };
-        var date = new CalendarDatePicker { Date = new DateTimeOffset(_viewModel.SelectedDate), MaxDate = DateTimeOffset.Now };
+        DateTime anchorDate = _viewModel.SelectedDate;
+        DateTime? customEnd = _preferredEnd;
+        _preferredEnd = null;
+        var period = new ComboBox { ItemsSource = new[] { "Day", "Week", "Month", "Year", "All time", "Selected range" }, SelectedIndex = customEnd.HasValue ? 5 : 0 };
+        var date = new Button { Content = DatePickerPopup.FormatPeriod(anchorDate, customEnd), CornerRadius = new CornerRadius(12), Padding = new Thickness(12,8,12,8) };
+        var chartStyle = new ComboBox { ItemsSource = new[] { "Bars", "Area", "Line" }, SelectedIndex = 0 };
+        AutomationProperties.SetName(date, "Choose date in Chrona");
+        AutomationProperties.SetName(chartStyle, "Graph style");
         var app = new ComboBox { Header = "Application", IsTextSearchEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch };
         var metric = new ComboBox { ItemsSource = new[] { "Runtime", "Foreground", "Non-idle" }, SelectedIndex = 2 };
         AutomationProperties.SetName(period, "Period");
@@ -51,12 +57,17 @@ public sealed partial class MainWindow
             metricCards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var value = new TextBlock { Text = "–", FontSize = 26, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), TextWrapping = TextWrapping.Wrap };
             metricValues[i] = value;
-            var tile = new Border { Background = ChronaPalette.Brush(colors[i]), Padding = new Thickness(16), CornerRadius = new CornerRadius(19),
-                Child = new StackPanel { Spacing = 7, Children = { new TextBlock { Text = captions[i], Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold }, value } } };
+            var tile = new Button { Background = ChronaPalette.Brush(colors[i]), Padding = new Thickness(16), CornerRadius = new CornerRadius(19),
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, BorderThickness = new Thickness(0),
+                Content = new StackPanel { Spacing = 7, Children = { new TextBlock { Text = captions[i], Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold }, value } } };
+            int pick = i;
+            tile.Click += (_, _) => metric.SelectedIndex = pick;
+            AttachMotion(tile, 1.025, .97);
+            AutomationProperties.SetName(tile, $"Show {captions[i]} graph");
             Grid.SetColumn(tile, i);
             metricCards.Children.Add(tile);
         }
-        var graph = new LiveChartsCore.SkiaSharpView.WinUI.CartesianChart { Height = 208, AnimationsSpeed = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled ? TimeSpan.FromMilliseconds(350) : TimeSpan.Zero };
+        var graph = new LiveChartsCore.SkiaSharpView.WinUI.CartesianChart { Height = 300, AnimationsSpeed = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled ? TimeSpan.FromMilliseconds(350) : TimeSpan.Zero };
 
         var detail = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
@@ -87,15 +98,43 @@ public sealed partial class MainWindow
         };
         var heading = new TextBlock { Text = "Activity explorer", FontSize = 34, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
         var intro = new TextBlock { Text = "Understand when and how you use each app.", Opacity = 0.7, TextWrapping = TextWrapping.Wrap };
+        var graphPanel = new StackPanel { Spacing = 10, Padding = new Thickness(16), Children =
+            {
+                new TextBlock { Text = "Activity timeline", FontSize = 23, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric, chartStyle } },
+                graph, detail
+            } };
+        var intervalsPanel = new StackPanel { Padding = new Thickness(16), Spacing = 10, Children =
+            {
+                new TextBlock { Text = "Recorded intervals", FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                timeline
+            } };
+        var split = new Grid { ColumnSpacing = 14, RowSpacing = 14 };
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        split.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        split.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var surface = DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF202131u : 0xFFFFFFFFu;
+        var graphCard = new Border { CornerRadius = new CornerRadius(22), Background = ChronaPalette.Brush(surface), Child = graphPanel };
+        var intervalCard = new Border { CornerRadius = new CornerRadius(22), Background = ChronaPalette.Brush(surface), Child = intervalsPanel };
+        split.Children.Add(graphCard);
+        split.Children.Add(intervalCard); Grid.SetRow(intervalCard, 1);
+        split.SizeChanged += (_, e) =>
+        {
+            bool wide = e.NewSize.Width >= 880;
+            split.ColumnDefinitions[0].Width = new GridLength(wide ? 1.4 : 1, GridUnitType.Star);
+            split.ColumnDefinitions[1].Width = new GridLength(wide ? 1 : 0, GridUnitType.Star);
+            Grid.SetRow(intervalCard, wide ? 0 : 1); Grid.SetColumn(intervalCard, wide ? 1 : 0);
+            graph.Height = Math.Clamp(DashboardRoot.ActualHeight * .36, 240, 420);
+            timeline.MaxHeight = graph.Height + 65;
+        };
         var panel = new StackPanel
         {
-            Spacing = 16, Margin = new Thickness(24, 4, 24, 24), Children =
+            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = 1500, Children =
             {
                 heading, intro,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period, date } },
-                app, metricCards, summary,
-                new TextBlock { Text = "Activity timeline", FontSize = 23, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
-                metric, graph, timeline, detail,
+                app, metricCards, summary, split,
                 new TextBlock { Text = "Runtime includes background processes. Non-idle counts foreground time within five minutes of input.", FontSize = 12, TextWrapping = TextWrapping.Wrap },
                 new Expander { Header = "Privacy & data", Content = privacy, HorizontalAlignment = HorizontalAlignment.Stretch },
                 status
@@ -127,7 +166,7 @@ public sealed partial class MainWindow
             string Label(ActivityRow r) => period.SelectedIndex switch
             {
                 0 => $"{r.Hour:00}:00  UTC{r.Offset / 60.0:+0.##;-0.##;0}",
-                1 or 2 => r.Day,
+                1 or 2 or 5 => r.Day,
                 3 => r.Day[..7],
                 _ => r.Day[..4]
             };
@@ -139,8 +178,12 @@ public sealed partial class MainWindow
             var ink = DashboardRoot.ActualTheme == ElementTheme.Dark ? new SKColor(208,210,230) : new SKColor(91,94,120);
             var selected = colors[m];
             var chartColor = new SKColor((byte)(selected >> 16), (byte)(selected >> 8), (byte)selected);
-            graph.Series = [new ColumnSeries<double> { Values = points.Select(p => p.Values[m] / 3600000d).ToArray(),
-                Name = captions[m], Fill = new SolidColorPaint(chartColor), Stroke = null, Rx = 6, Ry = 6, MaxBarWidth = 38 }];
+            var values = points.Select(p => p.Values[m] / 3600000d).ToArray();
+            graph.Series = chartStyle.SelectedIndex == 0
+                ? [new ColumnSeries<double> { Values = values, Name = captions[m], Fill = new SolidColorPaint(chartColor), Stroke = null, Rx = 6, Ry = 6, MaxBarWidth = 38 }]
+                : [new LineSeries<double> { Values = values, Name = captions[m], Stroke = new SolidColorPaint(chartColor) { StrokeThickness = 3 }, GeometrySize = 7,
+                    GeometryFill = new SolidColorPaint(chartColor), GeometryStroke = null, LineSmoothness = .6,
+                    Fill = chartStyle.SelectedIndex == 1 ? new SolidColorPaint(chartColor.WithAlpha(55)) : null }];
             graph.XAxes = [new Axis { Labels = points.Select(p => p.Key.Split(' ')[0]).ToArray(), TextSize = 11, LabelsPaint = new SolidColorPaint(ink), MinStep = Math.Max(1, points.Length / 7), SeparatorsPaint = null }];
             graph.YAxes = [new Axis { MinLimit = 0, LabelsPaint = new SolidColorPaint(ink), TextSize = 11, Labeler = h => $"{h:0.#}h" }];
             detail.Text = "Select a time period to compare all three metrics.";
@@ -153,7 +196,7 @@ public sealed partial class MainWindow
             {
                 if (range)
                 {
-                    var anchor = date.Date?.Date ?? DateTime.Today;
+                    var anchor = anchorDate;
                     date.IsEnabled = period.SelectedIndex != 4;
                     var first = period.SelectedIndex switch
                     {
@@ -161,6 +204,7 @@ public sealed partial class MainWindow
                         2 => new DateTime(anchor.Year, anchor.Month, 1),
                         3 => new DateTime(anchor.Year, 1, 1),
                         4 => DateTime.MinValue,
+                        5 => anchorDate,
                         _ => anchor
                     };
                     var last = period.SelectedIndex switch
@@ -169,6 +213,7 @@ public sealed partial class MainWindow
                         2 => first.AddMonths(1).AddDays(-1),
                         3 => first.AddYears(1).AddDays(-1),
                         4 => DateTime.MaxValue,
+                        5 => customEnd ?? anchorDate,
                         _ => first
                     };
                     string start = ActivityBatch.Day(first), end = ActivityBatch.Day(last);
@@ -181,7 +226,8 @@ public sealed partial class MainWindow
                     totals = records;
                     changing = true;
                     app.ItemsSource = totals.Select(r => r.App).ToArray();
-                    app.SelectedIndex = totals.Count == 0 ? -1 : Math.Max(0, totals.FindIndex(r => r.App == previous));
+                    app.SelectedIndex = totals.Count == 0 ? -1 : previous != null ? totals.FindIndex(r => string.Equals(r.App, previous, StringComparison.OrdinalIgnoreCase)) : 0;
+                    preferred = null;
                     changing = false;
                     app.IsEnabled = totals.Count > 0;
                 }
@@ -205,7 +251,26 @@ public sealed partial class MainWindow
 
         timeline.SelectionChanged += (_, _) => { if (timeline.SelectedItem is Band band) detail.Text = band.Detail; };
         period.SelectionChanged += async (_, _) => await Load(true);
-        date.DateChanged += async (_, _) => await Load(true);
+        date.Click += async (_, _) =>
+        {
+            var dates = await ChooseChronaDateAsync(anchorDate, customEnd, true);
+            if (dates is not { } selection) return;
+            anchorDate = selection.Start; customEnd = selection.End;
+            date.Content = DatePickerPopup.FormatPeriod(anchorDate, customEnd);
+            int desired = customEnd.HasValue ? 5 : period.SelectedIndex == 5 ? 0 : period.SelectedIndex;
+            if (period.SelectedIndex != desired) period.SelectedIndex = desired; else await Load(true);
+        };
+        chartStyle.SelectionChanged += (_, _) => Draw();
+        graph.DataPointerDown += (_, points) =>
+        {
+            var hit = points.FirstOrDefault();
+            if (hit == null || timeline.ItemsSource is not Band[] bands) return;
+            int index = hit.Context.Index;
+            if (index < 0 || index >= bands.Length) return;
+            timeline.SelectedIndex = index;
+            detail.Text = bands[index].Detail;
+            AnimateEntrance(detail);
+        };
         app.SelectionChanged += async (_, _) => { if (!changing) await Load(false); };
         metric.SelectionChanged += (_, _) => Draw();
         bool confirmPrune = false;
@@ -280,6 +345,7 @@ public sealed partial class MainWindow
             OverviewNav.Background = ChronaPalette.Brush(0xFF7460EB);
             OverviewNav.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
             DatePickerButton.Visibility = Visibility.Visible;
+            AnimateEntrance(OverviewContent);
         }
     }
 }

@@ -139,7 +139,7 @@ public sealed partial class MainWindow
             UsageChartLive,
             activeReport,
             _viewModel.SelectedDate,
-            _viewModel.SelectedEndDate);
+            _viewModel.SelectedEndDate, _overviewGraphMode);
         RefreshChartLabelPaint();
 
         var total = TimeFormatter.FormatTimeSpan(activeReport.Summary.Total);
@@ -253,8 +253,9 @@ public sealed partial class MainWindow
         var end = _viewModel.SelectedEndDate?.Date;
         var dates = DatePickerPopup.FormatPeriod(start, end);
 
-        DatePickerButton.Content = DatePickerPopup.GetPresetLabel(start, end, today, _datePickerPopup.CommittedPreset) ?? dates;
-        SummaryTitle.Text = end.HasValue ? "Recorded screen time" : "Screen time today";
+        DatePickerButton.Content = DatePickerPopup.GetPresetLabel(start, end, today, null) ?? dates;
+        SummaryTitle.Text = end.HasValue ? "Recorded screen time" : start == today ? "Screen time today" : "Screen time";
+        RenderDateStrip(start, end);
         DateDisplay.Text = dates;
         ViewModePanel.Visibility = end.HasValue || start == today || start == today.AddDays(-1)
             ? Visibility.Collapsed

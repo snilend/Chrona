@@ -308,11 +308,32 @@ namespace ScreenTimeTracker.Helpers
                 Name = "Usage"
             };
 
+        private static void ApplySeries(LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart, List<double> values, SKColor color, int mode)
+        {
+            if (mode == 0)
+            {
+                if (chart.Series?.FirstOrDefault() is ColumnSeries<double> bars) { bars.Values = values; return; }
+                var series = CreateColumnSeries(values, color);
+                series.Padding = 5;
+                chart.Series = [series];
+                return;
+            }
+            var fill = mode == 1 ? new SolidColorPaint(color.WithAlpha(55)) : null;
+            if (chart.Series?.FirstOrDefault() is LineSeries<double> line)
+            {
+                line.Fill = fill; line.Values = values; return;
+            }
+            chart.Series = [new LineSeries<double> { Name = "Usage", Values = values, Fill = fill,
+                Stroke = new SolidColorPaint(color) { StrokeThickness = 3 }, GeometrySize = 7,
+                GeometryFill = new SolidColorPaint(color), GeometryStroke = null, LineSmoothness = .65,
+                AnimationsSpeed = ChartMotion() }];
+        }
+
         internal static void UpdateUsageChart(
             LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart,
             DashboardReport report,
             DateTime selectedDate,
-            DateTime? selectedEndDate = null)
+            DateTime? selectedEndDate = null, int mode = 0)
         {
             if (chart == null || report == null) return;
 
@@ -321,14 +342,14 @@ namespace ScreenTimeTracker.Helpers
             {
                 var hourlySlots = report.HourlyHours is { Length: 48 } h ? (double[])h.Clone() : new double[48];
                 var hasSlot = report.HasHourlySlot is { Length: 48 } s ? (bool[])s.Clone() : new bool[48];
-                ApplyHourlyChart(chart, hourlySlots, hasSlot, selectedDate, now);
+                ApplyHourlyChart(chart, hourlySlots, hasSlot, selectedDate, now, mode);
             }
             else
             {
                 var rangeStartDate = selectedDate.Date;
                 int daysToShow = Math.Max(1, (selectedEndDate.Value.Date - rangeStartDate).Days + 1);
                 var dailyHours = report.DailyHours is { Length: var len } d && len == daysToShow ? d : new double[daysToShow];
-                ApplyDailyChart(chart, dailyHours, rangeStartDate, now);
+                ApplyDailyChart(chart, dailyHours, rangeStartDate, now, mode);
             }
         }
 
@@ -337,7 +358,7 @@ namespace ScreenTimeTracker.Helpers
             double[] hourlySlots,
             bool[] hasSlot,
             DateTime selectedDate,
-            DateTime now)
+            DateTime now, int mode)
         {
             var seriesColor = GetSeriesColor();
             var today = now.Date;
@@ -430,18 +451,7 @@ namespace ScreenTimeTracker.Helpers
                     }
                 }
 
-                // Reuse existing series to avoid visual jump animations on every live tick.
-                if (chart.Series?.FirstOrDefault() is ColumnSeries<double> existingSeries)
-                {
-                    existingSeries.Values = values;
-                }
-                else
-                {
-                    var series = CreateColumnSeries(values, seriesColor);
-                    series.Padding = 5;
-                    chart.Series = [series];
-                }
-
+                ApplySeries(chart, values, seriesColor, mode);
                 chart.AnimationsSpeed = ChartMotion();
                 chart.XAxes = CreateXAxes(labels, useShortLabels ? 0 : 45, 1);
                 chart.YAxes = CreateYAxes(1, 0.25);
@@ -457,7 +467,7 @@ namespace ScreenTimeTracker.Helpers
             LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart,
             double[] dailyHours,
             DateTime rangeStartDate,
-            DateTime now)
+            DateTime now, int mode)
         {
             var seriesColor = GetSeriesColor();
             var today = now.Date;
@@ -520,11 +530,9 @@ namespace ScreenTimeTracker.Helpers
                     yAxisStep = baseHourStep * Math.Ceiling(yAxisMax / (baseHourStep * maxYAxisIntervals));
                 }
 
-                var series = CreateColumnSeries(values, seriesColor);
-                series.MaxBarWidth = 30;
+                ApplySeries(chart, values, seriesColor, mode);
                 chart.XAxes = CreateXAxes(labels, rotateDateLabels ? 45 : 0, minStep);
                 chart.YAxes = CreateYAxes(yAxisMax, yAxisStep);
-                chart.Series = [series];
             }
 
             chart.LegendPosition = LiveChartsCore.Measure.LegendPosition.Hidden;

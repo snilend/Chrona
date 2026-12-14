@@ -62,9 +62,9 @@ jobs:
       - name: Install the previous release and seed local history before upgrading
         run: |
           $ErrorActionPreference = 'Stop'
-          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.2-redesign/Chrona-Setup-x64.exe'
+          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.3/Chrona-Setup-x64.exe'
           Invoke-WebRequest $previous -OutFile PreviousSetup.exe
-          if ((Get-FileHash PreviousSetup.exe).Hash -ne '8abefdbee4a2ae5b27f698b12ffa711b34ab7ad886a0948dd3402f605fbafbb9') { throw 'Unexpected previous installer' }
+          if ((Get-FileHash PreviousSetup.exe).Hash -ne 'd8b40dc7e44aabd1eee0972428ada65f5dbbdd71c1345c845dc30ca439305c30') { throw 'Unexpected previous installer' }
           $old = Start-Process .\PreviousSetup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($old.ExitCode) { throw "Previous setup failed $($old.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
@@ -101,7 +101,7 @@ jobs:
           if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
           if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
           $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
-          if ($version -ne "1.8.0-preview.3") { throw "Unexpected installed version: $version" }
+          if ($version -ne "1.8.0-preview.4") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
@@ -204,6 +204,21 @@ jobs:
             $image.Dispose()
           }
           Save-Preview Dashboard
+          $root=[Windows.Automation.AutomationElement]::FromHandle($win)
+          function Invoke-Button([string]$name) {
+            $condition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
+            $control=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
+            if (!$control) {throw "Missing control: $name"}
+            $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Milliseconds 700
+          }
+          Invoke-Button Area
+          Invoke-Button Line
+          Invoke-Button Bars
+          Invoke-Button 'Choose dates'
+          Invoke-Button 'Previous month'
+          Invoke-Button Cancel
+          Write-Host 'Overview graph styles and custom calendar verified'
           @'
           import sqlite3,os,datetime
           db=sqlite3.connect(os.path.join(os.environ['LOCALAPPDATA'],'AdvancedScreeny','screentime.db'))
@@ -211,10 +226,17 @@ jobs:
               db.execute("INSERT OR REPLACE INTO activity VALUES (?,?,0,'code',3600000,?,?, 'fixture')",(datetime.date.today().isoformat(),h,m*60000,max(0,m-3)*60000))
           db.commit()
           '@ | python -
-          $root=[Windows.Automation.AutomationElement]::FromHandle($win)
-          $condition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),'Activity'
-          $button=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
-          $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          $all=$root.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+          $segment=$null
+          foreach ($element in $all) {
+            if ($element.Current.Name -like 'Visual Studio Code ·*' -and $element.Current.ControlType -eq [Windows.Automation.ControlType]::Button) { $segment=$element; break }
+          }
+          if (!$segment) { throw 'Clickable usage segment missing' }
+          $segment.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep 2
+          Invoke-Button 'Show Runtime graph'
+          Invoke-Button 'Show Non-idle graph'
+          Write-Host 'Usage segment opens app details and metric cards change the graph'
           Save-Preview Activity
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

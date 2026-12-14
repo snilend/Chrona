@@ -45,7 +45,6 @@ public sealed partial class MainWindow : Window, IDisposable
     private readonly UsageSliceWriter _sliceWriter;
     private static readonly TimeSpan DatabaseMaintenanceInterval = TimeSpan.FromHours(1);
 
-    private readonly DatePickerPopup _datePickerPopup;
     private readonly DispatcherTimer _updateTimer;
     private readonly System.Threading.Timer _maintenanceTimer;
     private readonly IntPtr _hWnd;
@@ -102,9 +101,6 @@ public sealed partial class MainWindow : Window, IDisposable
         _trackingService.ForegroundChanged += _activity.ForegroundChanged;
         _trackingService.UsageSliceFinalized += TrackingService_UsageSliceFinalized;
 
-        _datePickerPopup = new DatePickerPopup(this);
-        _datePickerPopup.SingleDateSelected += DatePickerPopup_SingleDateSelected;
-        _datePickerPopup.DateRangeSelected += DatePickerPopup_DateRangeSelected;
 
         AppWindow.Closing += AppWindow_Closing;
 
@@ -113,8 +109,11 @@ public sealed partial class MainWindow : Window, IDisposable
         _maintenanceTimer = new System.Threading.Timer(MaintenanceTimer_Elapsed, null, Timeout.Infinite, Timeout.Infinite);
     }
 
-    private void DatePickerButton_Click(object sender, RoutedEventArgs e) =>
-        _datePickerPopup.ShowDatePicker(DatePickerButton, _viewModel.SelectedDate, _viewModel.SelectedEndDate, _viewModel.IsDateRangeSelected);
+    private async void DatePickerButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dates = await ChooseChronaDateAsync(_viewModel.SelectedDate, _viewModel.SelectedEndDate, true);
+        if (dates is { } selection) await LoadSelectedUsageAsync(selection.Start, selection.End);
+    }
 
     private void TrackingStatusButton_Click(object sender, RoutedEventArgs e) =>
         SetTrackingRequested(!_trackingRequested);
@@ -660,8 +659,6 @@ public sealed partial class MainWindow : Window, IDisposable
         }
         _updateTimer.Tick -= UpdateTimer_Tick;
         _trackingService.UsageSliceFinalized -= TrackingService_UsageSliceFinalized;
-        _datePickerPopup.SingleDateSelected -= DatePickerPopup_SingleDateSelected;
-        _datePickerPopup.DateRangeSelected -= DatePickerPopup_DateRangeSelected;
         if (Content is FrameworkElement root)
         {
             root.Loaded -= MainWindow_Loaded;
