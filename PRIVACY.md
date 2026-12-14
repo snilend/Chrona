@@ -1,6 +1,6 @@
-# Privacy Policy for Screeny
+# Advanced Screeny privacy notice
 
-*Last updated: November 29, 2026*
+*Last updated: December 14, 2026*
 
 Screeny keeps your usage history and diagnostic logs on your device. It doesn't upload them, send telemetry, or offer cloud sync or backup.
 
@@ -8,28 +8,18 @@ Screeny keeps your usage history and diagnostic logs on your device. It doesn't 
 
 While tracking is on, Screeny checks which app is in the foreground. For each period of use, it saves a record ID, the app's process name and display name, the date, start and end times, duration, whether the app had focus, and when the record was saved.
 
-Screeny reads window titles and executable paths while it runs. It uses titles to split sessions and paths to find app names and icons. It looks up a display name in an executable only when its path starts with a drive letter that Windows identifies as local. It doesn't save titles, paths, process IDs, or window handles. A title change can start a new session, so the timing of that change can appear in your history.
+Advanced Screeny also enumerates processes in your Windows session and saves hourly totals by executable name, date, local hour and UTC offset. It uses a batch identifier to prevent duplicate writes. The retention preference is stored in the same SQLite database. It reads executable paths for local identity and icons and reads the age of the last input. It never requests window text, individual keys, typed content or screenshots. Process handles, paths and IDs are transient.
 
-Screeny saves history in an SQLite database named `screentime.db`. Screeny doesn't encrypt it. SQLite can create journal files beside it. If Screeny detects damage at startup, it leaves the database in place. These files are in `%LOCALAPPDATA%\ScreenTimeTracker`. For the Microsoft Store version, Windows can store them in a private app data folder instead.
+History is stored in `%LOCALAPPDATA%\AdvancedScreeny\screentime.db`. Packaged Windows installs may redirect that folder. SQLite can create journal files alongside the database. History and exports are unencrypted. **Activity → Privacy & data → Export JSON** creates an independent copy of saved visits and hourly measurements in the profile’s Exports folder. The first-run marker lives in `%LOCALAPPDATA%\AdvancedScreenyFirstRun`.
 
 ## Diagnostic logs
 
 Screeny writes `app_log.txt` in the same folder. Startup entries can include timestamps, how Screeny started, and Windows and .NET versions. Error entries include the event, the exception type, and an error code. Screeny doesn't let the log grow past 1 MiB.
 
-Logs from older versions can contain launch arguments, computer and folder names, error messages, and stack traces. Screeny doesn't remove or clean old log entries. Older versions could also write `Screeny_ErrorLog.txt` next to the app.
+## Deletion and retention
 
-Treat the database, its journal and backup files, and the logs as private. Don't attach them to a public support request.
-
-## Delete your data
-
-To delete your usage history, right-click the Screeny icon in the notification area and select **Delete all data…**. This deletes the records if Screeny can open the database. It doesn't delete the database file, the logs, backups, or the file that marks the first launch. It isn't a secure erase. If tracking is on, Screeny records new usage after the deletion.
-
-When you uninstall Screeny, Windows removes the files it kept in the private app data folder. If `%LOCALAPPDATA%\ScreenTimeTracker` existed before Screeny first ran, the history database stays in that folder after uninstall. Logs and backups outside the private folder can also stay. To remove them, delete the folder. Read [how Windows handles app data for packaged desktop apps](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes#appdata-operations-on-windows-10-version-1903-and-later).
+Open **Activity → Privacy & data** to keep 7, 30, 90 or 365 calendar days including today. The default is forever. A confirmed limit deletes older history and applies on subsequent tracking days. Choose **Delete all data…** there or from the tray menu to clear both history tables after confirmation. A successful reset preserves retention preferences, exports, the first-run marker and diagnostic logs. It does not securely erase storage. Tracking resumes if previously enabled. Remove any exported files separately.
 
 ## Windows permissions
 
-Screeny runs as a full-trust desktop app, so it can track usage in the background. Windows doesn't limit Screeny to its own folder. Windows file permissions control access to Screeny's files, so other software or people with enough access can read them.
-
-## Contact
-
-For privacy questions, contact the developer through the [Screeny GitHub repository](https://github.com/ArnoGevorkyan/Screeny).
+The application runs as a full-trust desktop process under your Windows account. Other programs or people with access to your profile may be able to read these files. See the [privacy and dependency review](docs/advanced.md).

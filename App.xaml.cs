@@ -1,3 +1,4 @@
+// Modified for Advanced Screeny, December 2026.
 using System.Diagnostics;
 using System.Text;
 using Microsoft.UI.Xaml;
@@ -59,7 +60,7 @@ public partial class App : Application
         {
             string markerPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Screeny",
+                "AdvancedScreenyFirstRun",
                 ".firstrun");
 
             if (File.Exists(markerPath))
@@ -139,7 +140,7 @@ public partial class App : Application
             Debug.WriteLine(logEntry);
             byte[] entry = Encoding.UTF8.GetBytes(logEntry);
 
-            string logFolder = Path.Combine(localAppData, "ScreenTimeTracker");
+            string logFolder = Path.Combine(localAppData, "AdvancedScreeny");
             Directory.CreateDirectory(logFolder);
             using var log = new FileStream(Path.Combine(logFolder, LogFileName), FileMode.Append,
                 FileAccess.Write, FileShare.Read);

@@ -1,3 +1,4 @@
+// Modified for Advanced Screeny, December 2026.
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
@@ -39,7 +40,7 @@ internal static class Program
             Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
             using var process = Process.GetCurrentProcess();
             string identity = $"{process.SessionId}|{family}|{databasePath.ToUpperInvariant()}";
-            string pipeName = "Screeny.Activate." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+            string pipeName = "AdvancedScreeny.Activate." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
 
             var leaseOutcome = SingleInstanceActivation.AcquireOrActivate(
                 startupRequested,

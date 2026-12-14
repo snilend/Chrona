@@ -1,3 +1,4 @@
+// Modified for Advanced Screeny, December 2026.
 using System.Runtime.InteropServices;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
@@ -27,11 +28,19 @@ public sealed partial class MainWindow : Window, IDisposable
         Suspended = 4,
         Resetting = 8,
         Exiting = 16,
-        SessionEnding = 32
+        SessionEnding = 32,
+        Locked = 64
     }
+
+    [DllImport("wtsapi32.dll")]
+    private static extern bool WTSRegisterSessionNotification(IntPtr window, int flags);
+    [DllImport("wtsapi32.dll")]
+    private static extern bool WTSUnRegisterSessionNotification(IntPtr window);
+    private bool _sessionNotifications;
 
     private readonly MainViewModel _viewModel = new();
     private readonly WindowTrackingService _trackingService;
+    private readonly ActivityMonitor _activity;
     private readonly DatabaseService _databaseService;
     private readonly UsageSliceWriter _sliceWriter;
     private static readonly TimeSpan DatabaseMaintenanceInterval = TimeSpan.FromHours(1);
@@ -88,7 +97,9 @@ public sealed partial class MainWindow : Window, IDisposable
                 : PersistenceHealthStatus.FatalIssue;
         }
 
+        _activity = new ActivityMonitor(_databaseService);
         _trackingService = new WindowTrackingService();
+        _trackingService.ForegroundChanged += _activity.ForegroundChanged;
         _trackingService.UsageSliceFinalized += TrackingService_UsageSliceFinalized;
 
         _datePickerPopup = new DatePickerPopup(this);
@@ -137,6 +148,8 @@ public sealed partial class MainWindow : Window, IDisposable
                 (_trackingPauseReasons & TrackingPauseReason.SessionEnding) == 0)
             {
                 _trackingPauseReasons |= TrackingPauseReason.SessionEnding;
+                _activity.SetState(false, false);
+                _activity.Checkpoint();
                 _trackingService.StopTracking();
                 _updateTimer.Stop();
                 StopMaintenanceTimer();
@@ -144,6 +157,10 @@ public sealed partial class MainWindow : Window, IDisposable
             }
 
             _trayIconHelper?.HandleWindowMessage(msg, wParam, lParam);
+
+            const uint SessionChange = 0x02B1;
+            if (msg == SessionChange && wParam.ToInt32() is 7 or 8)
+                SetTrackingPauseReason(TrackingPauseReason.Locked, wParam.ToInt32() == 7);
 
             if (msg == WM_POWERBROADCAST)
             {
@@ -253,6 +270,7 @@ public sealed partial class MainWindow : Window, IDisposable
         if (_hWnd != IntPtr.Zero)
         {
             SubclassWindow();
+            _sessionNotifications = WTSRegisterSessionNotification(_hWnd, 0);
             _trayIconHelper = new TrayIconHelper(_hWnd);
             _trayIconHelper.ShowClicked += TrayIcon_ShowClicked;
             _trayIconHelper.ExitClicked += TrayIcon_ExitClicked;
@@ -347,6 +365,8 @@ public sealed partial class MainWindow : Window, IDisposable
         });
 
         bool shouldTrack = _trackingRequested && !trackingBlocked;
+        var blockers = _trackingPauseReasons & ~(TrackingPauseReason.DisplayOff | TrackingPauseReason.AwayMode | TrackingPauseReason.Locked);
+        _activity.SetState(_trackingRequested && blockers == 0 && _databaseService.IsDatabaseInitialized(), shouldTrack);
         if (shouldTrack == _trackingService.IsTracking) return;
 
         try
@@ -451,7 +471,8 @@ public sealed partial class MainWindow : Window, IDisposable
             try
             {
                 SetTrackingPauseReason(TrackingPauseReason.Exiting, true);
-                bool saved = await _sliceWriter.WaitForDrainAsync();
+                await Task.Run(_activity.Checkpoint);
+                bool saved = await _sliceWriter.WaitForDrainAsync() && !_activity.Delayed;
                 if (_disposed) return;
                 if (!saved)
                 {
@@ -516,7 +537,7 @@ public sealed partial class MainWindow : Window, IDisposable
                 try
                 {
                     SetTrackingPauseReason(TrackingPauseReason.Resetting, true);
-                    ok = await Task.Run(_sliceWriter.Reset);
+                    ok = await Task.Run(() => _activity.Reset(_sliceWriter.Reset));
                     if (ok)
                     {
                         InvalidateUsageView();
@@ -603,6 +624,7 @@ public sealed partial class MainWindow : Window, IDisposable
         _trayIconHelper?.Dispose();
         UnregisterPowerNotification(ref _hConsoleDisplayState, "display state");
         UnregisterPowerNotification(ref _hSystemAwayMode, "away mode");
+        if (_sessionNotifications) WTSUnRegisterSessionNotification(_hWnd);
         RestoreWindowProc();
 
         DisposeWindowTheme();
@@ -626,6 +648,8 @@ public sealed partial class MainWindow : Window, IDisposable
         _viewModel.Records.Clear();
         _viewModel.RankedApps.Clear();
         SetLiveUpdatesSubscribed(false);
+        _trackingService.ForegroundChanged -= _activity.ForegroundChanged;
+        _activity.Dispose();
         _trackingService.Dispose();
         _databaseService.Dispose();
 

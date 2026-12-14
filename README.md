@@ -1,17 +1,16 @@
-# Screeny
+# Advanced Screeny
 
-<a name="about"></a>
-<a name="key-features"></a>
+An independent Windows 11 x64 source fork of [Screeny by Arno Gevorkyan](https://github.com/ArnoGevorkyan/Screeny) under Apache 2.0. This development version has not yet been built or tested on Windows. The upstream Store listing does not install this fork.
 
-Screeny shows how much time you spend in each app on Windows 11. It works offline and keeps your history on your PC.
+## Getting started
 
-## Installation
+Use the [Windows build instructions](docs/development.md). This fork keeps its own profile in `%LOCALAPPDATA%\AdvancedScreeny` and starts with empty history. It runs offline.
 
-<a name="-microsoft-store-product-page"></a>
+Choose **Activity** next to the date picker to compare runtime, foreground time and non-idle time. Select a day, week, month, year or all time, then an application. Select any timeline row to see all three numbers. **Privacy & data** offers local JSON export, automatic retention and deletion.
 
-[Get Screeny from the Microsoft Store](https://apps.microsoft.com/detail/9P2XX9PJM3SR?hl=en-us&gl=US&ocid=pdpshare). It runs on Windows 11 x64.
+Read [measurement rules, known limitations and the Windows validation plan](docs/advanced.md) before relying on the results. The background inventory can miss short-lived processes. All new measurements are independent of the original media-aware dashboard.
 
-## Usage
+## Original dashboard
 
 While Screeny runs, it records time for the app you are using.
 

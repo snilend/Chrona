@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified for Advanced Screeny, December 2026. -->
 <Window
     x:Class="ScreenTimeTracker.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -12,7 +13,21 @@
         <MicaBackdrop Kind="Base"/>
     </Window.SystemBackdrop>
 
-    <Grid Margin="20,20,20,0">
+    <Grid Margin="20,20,20,0" x:Name="DashboardRoot">
+        <Grid.Resources>
+            <DataTemplate x:Key="ActivityBand">
+                <Grid Padding="0,6" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="112"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="92"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Label}" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center"/>
+                    <ProgressBar Grid.Column="1" Value="{Binding Percent}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Duration}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+            </DataTemplate>
+        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -33,7 +48,7 @@
                 </Image.Source>
             </Image>
 
-            <TextBlock Text="Screeny"
+            <TextBlock Text="Advanced Screeny"
                        Grid.Column="1"
                        VerticalAlignment="Center"
                        FontSize="14"
@@ -48,10 +63,10 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <TextBlock Text="Select Date:" VerticalAlignment="Center"/>
                 <Button x:Name="DatePickerButton"
                         Content="Today"
                         Click="DatePickerButton_Click"/>
+                <Button Content="Activity" Click="Activity_Click" ToolTipService.ToolTip="Explore app activity and privacy settings"/>
             </StackPanel>
 
             <Button x:Name="TrackingStatusButton"
