@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- Modified for Advanced Screeny, December 2026. -->
+<!-- Modified for Chrona, December 2026. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -8,13 +8,13 @@
   IgnorableNamespaces="uap desktop rescap">
 
 	  	<Identity
-        Name="AdvancedScreeny.Desktop"
-        Publisher="CN=AdvancedScreeny"
+        Name="Chrona.Desktop"
+        Publisher="CN=Chrona"
  	  Version="1.8.0.0" />
 
 	<Properties>
-		<DisplayName>Advanced Screeny</DisplayName>
-		<PublisherDisplayName>Advanced Screeny</PublisherDisplayName>
+		<DisplayName>Chrona</DisplayName>
+		<PublisherDisplayName>Chrona</PublisherDisplayName>
 		<Logo>Assets\StoreLogo.png</Logo>
 	</Properties>
 
@@ -29,10 +29,10 @@
 
 	<Applications>
 		<Application Id="App"
-		  Executable="Screeny.exe"
+		  Executable="Chrona.exe"
 		  EntryPoint="Windows.FullTrustApplication">
 			<uap:VisualElements
-			  DisplayName="Advanced Screeny"
+			  DisplayName="Chrona"
 			  Description="Tracks screen time per application."
 			  BackgroundColor="transparent"
 			  Square150x150Logo="Assets\Square150x150Logo.png"
@@ -42,9 +42,9 @@
 			</uap:VisualElements>
 
 			<Extensions>
-				<desktop:Extension Category="windows.fullTrustProcess" Executable="Screeny.exe" EntryPoint="Windows.FullTrustApplication" />
-				<desktop:Extension Category="windows.startupTask" Executable="Screeny.exe" EntryPoint="Windows.FullTrustApplication">
-					<desktop:StartupTask TaskId="ScreenyStartupTask" Enabled="true" DisplayName="Advanced Screeny" />
+				<desktop:Extension Category="windows.fullTrustProcess" Executable="Chrona.exe" EntryPoint="Windows.FullTrustApplication" />
+				<desktop:Extension Category="windows.startupTask" Executable="Chrona.exe" EntryPoint="Windows.FullTrustApplication">
+					<desktop:StartupTask TaskId="ChronaStartupTask" Enabled="true" DisplayName="Chrona" />
 				</desktop:Extension>
 			</Extensions>
 

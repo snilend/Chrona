@@ -1,4 +1,4 @@
-﻿<!-- Modified for Advanced Screeny, December 2026. -->
+﻿<!-- Modified for Chrona, December 2026. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
@@ -24,7 +24,9 @@
     <WindowsAppSdkBootstrapInitialize>false</WindowsAppSdkBootstrapInitialize>
     <WindowsAppSdkUndockedRegFreeWinRTInitialize>false</WindowsAppSdkUndockedRegFreeWinRTInitialize>
     <ApplicationIcon>Assets\screeny icon.ico</ApplicationIcon>
-    <AssemblyName>Screeny</AssemblyName>
+    <AssemblyName>Chrona</AssemblyName>
+    <Product>Chrona</Product>
+    <Title>Chrona</Title>
     <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
     <AppxAutoIncrementPackageRevision>True</AppxAutoIncrementPackageRevision>
     <AppxSymbolPackageEnabled>True</AppxSymbolPackageEnabled>

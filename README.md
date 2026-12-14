@@ -1,10 +1,14 @@
-# Advanced Screeny
+# Chrona
 
-An independent Windows 11 x64 source fork of [Screeny by Arno Gevorkyan](https://github.com/ArnoGevorkyan/Screeny) under Apache 2.0. This development version has not yet been built or tested on Windows. The upstream Store listing does not install this fork.
+Chrona shows how long your Windows apps run, how long they stay in the foreground and how much of that time you spend actively using them. Your history stays on your PC.
 
-## Getting started
+## Install on Windows 11 x64
 
-Use the [Windows build instructions](docs/development.md). This fork keeps its own profile in `%LOCALAPPDATA%\AdvancedScreeny` and starts with empty history. It runs offline.
+Open [Releases](https://github.com/snilend/Chrona/releases) and choose **Chrona-Setup-x64.exe** from the latest preview with an installer. Run the file and follow the setup wizard. The app includes its runtimes. Desktop and sign-in shortcuts are optional. Preview installers are unsigned.
+
+Chrona is an independent fork of [Screeny by Arno Gevorkyan](https://github.com/ArnoGevorkyan/Screeny) under Apache 2.0.
+
+## Explore your activity
 
 Choose **Activity** next to the date picker to compare runtime, foreground time and non-idle time. Select a day, week, month, year or all time, then an application. Select any timeline row to see all three numbers. **Privacy & data** offers local JSON export, automatic retention and deletion.
 
@@ -12,21 +16,21 @@ Read [measurement rules, known limitations and the Windows validation plan](docs
 
 ## Original dashboard
 
-While Screeny runs, it records time for the app you are using.
+While Chrona runs, it records time for the app you are using.
 
 - Time away appears under **Idle** and does not count toward **Usage Time**, **Daily Average**, the chart, or **Most Used**.
 - To see other dates, select the date button. Select a preset such as **Last 7 days**, or select a day in the calendar and then select **Done**.
 - The selected dates stay the same at midnight. Select **Today** to see the new day.
 - To pause or resume tracking, select the status button that shows **Active** or **Paused**.
-- When Screeny detects idle or the screen turns off, it counts time away from your last keyboard or mouse input.
-- When you close the window, Screeny keeps running in the notification area. To open the window again, select the Screeny icon. To quit, right-click the icon and select **Exit**.
-- If the status shows **Saving delayed**, keep Screeny open so it can try again to save your usage. If it shows **Some usage not saved**, some of your usage is missing from your history.
-- If the status shows **History damaged; not saving**, quit Screeny before moving the database and any journal files to a safe place. Restore a working backup or restart without one to start a new history. The [privacy policy](PRIVACY.md#usage-history) lists the file locations.
-- To delete your history, right-click the Screeny icon, select **Delete all data…**, and then select **Delete**.
+- When Chrona detects idle or the screen turns off, it counts time away from your last keyboard or mouse input.
+- When you close the window, Chrona keeps running in the notification area. To open the window again, select the Chrona icon. To quit, right-click the icon and select **Exit**.
+- If the status shows **Saving delayed**, keep Chrona open so it can try again to save your usage. If it shows **Some usage not saved**, some of your usage is missing from your history.
+- If the status shows **History damaged; not saving**, quit Chrona before moving the database and any journal files to a safe place. Restore a working backup or restart without one to start a new history. The [privacy policy](PRIVACY.md#usage-history) lists the file locations.
+- To delete your history, right-click the Chrona icon, select **Delete all data…**, and then select **Delete**.
 
 ## Privacy
 
-Screeny doesn't upload your usage history. The [privacy policy](PRIVACY.md) explains what Screeny stores and how to remove it.
+Chrona doesn't upload your usage history. The [privacy policy](PRIVACY.md) explains what Chrona stores and how to remove it.
 
 <a name="building-from-source"></a>
 <a name="prerequisites"></a>
@@ -34,8 +38,8 @@ Screeny doesn't upload your usage history. The [privacy policy](PRIVACY.md) expl
 
 ## Contributing
 
-To build and test Screeny, see [Build and test Screeny](docs/development.md).
+To build and test Chrona, see [Build and test Chrona](docs/development.md).
 
 ## License
 
-Screeny is licensed under the [Apache License, Version 2.0](LICENSE.md).
+Chrona is licensed under the [Apache License, Version 2.0](LICENSE.md).
