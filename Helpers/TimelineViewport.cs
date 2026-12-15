@@ -33,7 +33,7 @@ internal sealed class TimelineViewport
         AutomationProperties.SetAutomationId(_out, id + "ZoomOut");
         AutomationProperties.SetAutomationId(_fit, id + "Fit");
         for (int i = 0; i < 5; i++) View.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-        UIElement[] controls = [_pan, _out, _span, _in, _fit];
+        FrameworkElement[] controls = [_pan, _out, _span, _in, _fit];
         for (int i = 0; i < controls.Length; i++) { Grid.SetColumn(controls[i], i); View.Children.Add(controls[i]); }
         _out.Click += (_, _) => Zoom(false);
         _in.Click += (_, _) => Zoom(true);
