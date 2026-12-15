@@ -96,6 +96,40 @@ public partial class DatabaseService
         return rows;
     }
 
+    // The activity ledger retains process identity. Resolve presentation labels
+    // from already recorded local metadata; never change usage grouping or totals.
+    internal Dictionary<string, string> ActivityDisplayNames(IEnumerable<string> apps)
+    {
+        var keys = apps.Distinct(StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (keys.Count == 0) return names;
+        using (var connection = OpenActivity())
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT process_name, app_name FROM app_usage
+                WHERE app_name IS NOT NULL AND trim(app_name) <> ''
+                GROUP BY process_name, app_name ORDER BY MAX(id) DESC
+                """;
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                string app = Helpers.ApplicationNameNormalizer.NormalizeProcessName(reader.GetString(0));
+                string? label = Helpers.ApplicationProcessingHelper.FriendlyName(reader.GetString(1), null);
+                if (keys.Contains(app) && Helpers.ApplicationProcessingHelper.IsDistinctFriendlyName(app, label))
+                    names.TryAdd(app, label!);
+            }
+        }
+#if !UNIT_TEST
+        // Runtime-only apps may never have had a foreground visit. Inspect
+        // currently running executables, only while opening the activity page.
+        foreach (string app in keys)
+            if (!names.ContainsKey(app) && Helpers.ApplicationProcessingHelper.TryGetRunningFriendlyName(app) is { } name)
+                names[app] = name;
+#endif
+        return names;
+    }
+
     internal int Retention()
     {
         using var connection = OpenActivity();

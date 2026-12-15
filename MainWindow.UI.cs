@@ -423,7 +423,7 @@ public sealed partial class MainWindow
             {
                 var finalizedRevision = Volatile.Read(ref _finalizedReportRevision);
                 var historicalVersion = _historicalReport.CaptureVersion();
-                var showAppTotals = isRange && (restoring ? _viewModel.ShowAppTotals : RangeListMode.SelectedIndex == 0);
+                var showAppTotals = isRange && (restoring ? _viewModel.ShowAppTotals : _rangeRanked);
                 var evidence = new UsageReportEvidence();
                 var loaded = await Task.Run(() => ReadSelectedReport(
                     start, end, isRange, includeLive, evidence, readRangeRows: isRange && !showAppTotals))
@@ -693,10 +693,13 @@ public sealed partial class MainWindow
             _chartRefreshPending = false;
     }
 
-    private void RangeListMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private bool _rangeRanked = true;
+
+    private void RangeListMode_Click(object sender, RoutedEventArgs e)
     {
         if (!_viewModel.IsDateRangeSelected || !CanRefreshHistory) return;
-        bool ranked = ((ComboBox)sender).SelectedIndex == 0;
+        bool ranked = _rangeRanked = !_rangeRanked;
+        RangeListMode.Content = ranked ? "Time by app" : "Individual visits";
         if (ranked && _loadedDashboardReport is { } loaded && GetCurrentViewDateRange() == (loaded.Start, loaded.End))
             UpdateAppTotals(_viewModel.RankedApps, loaded.Report.ListedApps);
         _viewModel.ShowAppTotals = ranked;

@@ -1,7 +1,7 @@
 [Setup]
 AppId=snilend.Chrona
 AppName=Chrona
-AppVersion=1.8.0-preview.5
+AppVersion=1.8.0-preview.6
 AppPublisher=snilend
 AppPublisherURL=https://github.com/snilend/Chrona
 DefaultDirName={localappdata}\Programs\Chrona

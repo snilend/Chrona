@@ -80,6 +80,28 @@ public static class ApplicationProcessingHelper
         return (info.ProductName, info.FileDescription);
     }
 
+    internal static bool IsDistinctFriendlyName(string processName, string? label) =>
+        !string.IsNullOrWhiteSpace(label) &&
+        !string.Equals(ApplicationNameNormalizer.NormalizeProcessName(processName), label.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    internal static string? TryGetRunningFriendlyName(string processName)
+    {
+        Process[] processes;
+        try { processes = Process.GetProcessesByName(processName); }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { return null; }
+        try
+        {
+            foreach (var process in processes)
+            {
+                var record = new AppUsageRecord { ProcessId = process.Id, ProcessName = processName };
+                ProcessApplicationRecord(record);
+                if (IsDistinctFriendlyName(processName, record.ApplicationName)) return record.ApplicationName;
+            }
+            return null;
+        }
+        finally { foreach (var process in processes) process.Dispose(); }
+    }
+
     internal static string? FriendlyName(string? productName, string? fileDescription) =>
         !string.IsNullOrWhiteSpace(productName) && productName != GenericWindowsProductName ? productName
         : !string.IsNullOrWhiteSpace(fileDescription) ? fileDescription

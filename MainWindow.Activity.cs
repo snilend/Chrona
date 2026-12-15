@@ -38,13 +38,11 @@ public sealed partial class MainWindow
         DateTime anchorDate = _viewModel.SelectedDate;
         DateTime? customEnd = _preferredEnd ?? _viewModel.SelectedEndDate;
         _preferredEnd = null;
-        var period = new ComboBox { ItemsSource = new[] { "Day", "Week", "Month", "Year", "All time", "Selected range" }, SelectedIndex = customEnd.HasValue ? 5 : 0 };
+        var period = new InAppChoice(this, "Period", ["Day", "Week", "Month", "Year", "All time", "Selected range"], customEnd.HasValue ? 5 : 0);
         var date = new Button { Content = DatePickerPopup.FormatPeriod(anchorDate, customEnd), CornerRadius = new CornerRadius(12), Padding = new Thickness(12,8,12,8) };
         AutomationProperties.SetName(date, "Choose date in Chrona");
-        var app = new ComboBox { Header = "Application", IsTextSearchEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var metric = new ComboBox { ItemsSource = new[] { "Runtime", "Foreground", "Non-idle" }, SelectedIndex = 2 };
-        AutomationProperties.SetName(period, "Period");
-        AutomationProperties.SetName(metric, "Timeline metric");
+        var app = new InAppChoice(this, "Application", search: true);
+        var metric = new InAppChoice(this, "Timeline metric", ["Runtime", "Foreground", "Non-idle"], 2);
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 16 };
         var metricCards = new Grid { ColumnSpacing = 12 };
         var metricValues = new TextBlock[3];
@@ -79,20 +77,21 @@ public sealed partial class MainWindow
         itemStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
         timeline.ItemContainerStyle = itemStyle;
         AutomationProperties.SetName(timeline, "Activity timeline");
-        var keep = new ComboBox { ItemsSource = new[] { "Forever", "7 days", "30 days", "90 days", "365 days" } };
+        var keep = new InAppChoice(this, "Keep history for", ["Forever", "7 days", "30 days", "90 days", "365 days"]);
         int[] limits = [0, 7, 30, 90, 365];
-        AutomationProperties.SetName(keep, "Keep history for");
         var apply = new Button { Content = "Apply", IsEnabled = false };
         var export = new Button { Content = "Export JSON" };
         var delete = new Button { Content = "Delete all data…" };
+        var exit = new Button { Content = "Quit Chrona" };
+        exit.Click += (_, _) => TrayIcon_ExitClicked(this, EventArgs.Empty);
         var privacy = new StackPanel
         {
             Spacing = 8, Children =
             {
                 new TextBlock { Text = "Keep history for" },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { keep, apply } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { keep.View, apply } },
                 new TextBlock { Text = "Applying a limit permanently deletes older history. Exports are separate local files.", TextWrapping = TextWrapping.Wrap },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { export, delete } }
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { export, delete, exit } }
             }
         };
         var heading = new TextBlock { Text = "Activity explorer", FontSize = 34, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
@@ -100,7 +99,7 @@ public sealed partial class MainWindow
         var graphPanel = new StackPanel { Spacing = 10, Padding = new Thickness(16), Children =
             {
                 new TextBlock { Text = "Activity timeline", FontSize = 23, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric.View } },
                 graph, detail
             } };
         var intervalsPanel = new StackPanel { Padding = new Thickness(16), Spacing = 10, Children =
@@ -132,8 +131,8 @@ public sealed partial class MainWindow
             Spacing = 14, Margin = new Thickness(24, 4, 24, 24), Children =
             {
                 heading, intro,
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period, date } },
-                app, metricCards, summary, split,
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period.View, date } },
+                new TextBlock { Text = "Application", FontSize = 13 }, app.View, metricCards, summary, split,
                 new TextBlock { Text = "Runtime includes background processes. Non-idle counts foreground time within five minutes of input.", FontSize = 12, TextWrapping = TextWrapping.Wrap },
                 new Expander { Header = "Privacy & data", Content = privacy, HorizontalAlignment = HorizontalAlignment.Stretch },
                 status
@@ -217,21 +216,25 @@ public sealed partial class MainWindow
                         _ => first
                     };
                     string start = ActivityBatch.Day(first), end = ActivityBatch.Day(last);
-                    var previous = (app.SelectedItem as string) ?? preferred;
+                    var previous = app.SelectedIndex >= 0 && app.SelectedIndex < totals.Count ? totals[app.SelectedIndex].App : preferred;
                     app.IsEnabled = false;
-                    var records = await Task.Run(() => _databaseService.Activity(start, end, totals: true));
+                    var (records, names) = await Task.Run(() =>
+                    {
+                        var data = _databaseService.Activity(start, end, totals: true);
+                        return (data, _databaseService.ActivityDisplayNames(data.Select(r => r.App)));
+                    });
                     if (request != version) return;
                     from = start;
                     to = end;
                     totals = records;
                     changing = true;
-                    app.ItemsSource = totals.Select(r => r.App).ToArray();
-                    app.SelectedIndex = totals.Count == 0 ? -1 : previous != null ? totals.FindIndex(r => string.Equals(r.App, previous, StringComparison.OrdinalIgnoreCase)) : 0;
+                    app.ItemsSource = totals.Select(r => names.TryGetValue(r.App, out var label) ? label : r.App).ToArray();
+                    app.SelectedIndex = totals.Count == 0 ? -1 : Math.Max(0, totals.FindIndex(r => string.Equals(r.App, previous, StringComparison.OrdinalIgnoreCase)));
                     preferred = null;
                     changing = false;
                     app.IsEnabled = totals.Count > 0;
                 }
-                if (app.SelectedItem is not string selected)
+                if (app.SelectedIndex < 0 || app.SelectedIndex >= totals.Count)
                 {
                     timeline.ItemsSource = null;
                     graph.Series = Array.Empty<ISeries>();
@@ -240,6 +243,7 @@ public sealed partial class MainWindow
                     summary.Text = "No activity recorded in this period.";
                     return;
                 }
+                var selected = totals[app.SelectedIndex].App;
                 var rows = await Task.Run(() => _databaseService.Activity(from, to, selected));
                 if (request != version) return;
                 hourly = rows;

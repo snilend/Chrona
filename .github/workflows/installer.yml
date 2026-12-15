@@ -62,9 +62,9 @@ jobs:
       - name: Install the previous release and seed local history before upgrading
         run: |
           $ErrorActionPreference = 'Stop'
-          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.4/Chrona-Setup-x64.exe'
+          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.5/Chrona-Setup-x64.exe'
           Invoke-WebRequest $previous -OutFile PreviousSetup.exe
-          if ((Get-FileHash PreviousSetup.exe).Hash -ne 'd15e71480122d93b34516a2cc208b27b9f43707dd374fde72742521a99becbc6') { throw 'Unexpected previous installer' }
+          if ((Get-FileHash PreviousSetup.exe).Hash -ne 'fd437868be807bdbe09197902d4af869117cf871b0fe0479362420fc9c8777e7') { throw 'Unexpected previous installer' }
           $old = Start-Process .\PreviousSetup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($old.ExitCode) { throw "Previous setup failed $($old.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
@@ -101,7 +101,7 @@ jobs:
           if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
           if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
           $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
-          if ($version -ne "1.8.0-preview.5") { throw "Unexpected installed version: $version" }
+          if ($version -ne "1.8.0-preview.6") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
@@ -213,6 +213,7 @@ jobs:
             Start-Sleep -Milliseconds 700
           }
           Invoke-Button 'Open Chrona calendar'
+          Save-Preview Calendar
           Invoke-Button 'Previous month'
           Invoke-Button Cancel
           Invoke-Button 'Previous period'
@@ -243,6 +244,11 @@ jobs:
           }
           Invoke-Id UsageSegment0
           Start-Sleep 2
+          Invoke-Button 'Application: Visual Studio Code'
+          Save-Preview Applications
+          Invoke-Button 'Visual Studio Code'
+          Invoke-Button 'Period: Day'
+          Invoke-Button Cancel
           Invoke-Id ActivityMetric0
           Invoke-Id ActivityMetric2
           Write-Host 'Usage segment opens app details and metric cards change the graph'
@@ -254,6 +260,8 @@ jobs:
           path: |
             Dashboard.png
             Empty.png
+            Calendar.png
+            Applications.png
             Activity.png
           if-no-files-found: error
           retention-days: 2

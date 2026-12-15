@@ -272,8 +272,7 @@ public sealed partial class MainWindow : Window, IDisposable
             _sessionNotifications = WTSRegisterSessionNotification(_hWnd, 0);
             _trayIconHelper = new TrayIconHelper(_hWnd);
             _trayIconHelper.ShowClicked += TrayIcon_ShowClicked;
-            _trayIconHelper.ExitClicked += TrayIcon_ExitClicked;
-            _trayIconHelper.ResetClicked += OnResetDataRequested;
+            _trayIconHelper.ActionsClicked += TrayIcon_ActionsClicked;
         }
 
         SetUpWindow();
@@ -452,6 +451,25 @@ public sealed partial class MainWindow : Window, IDisposable
         });
     }
 
+    private void TrayIcon_ActionsClicked(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            if (_disposed || _resetInProgress) return;
+            ShowFromRelaunch();
+            var result = new TaskCompletionSource<bool>();
+            bool quit = false;
+            var settings = new Button { Content = "Delete all data…", HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(12) };
+            var exit = new Button { Content = "Quit Chrona", HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(12) };
+            settings.Click += (_, _) => result.TrySetResult(true);
+            exit.Click += (_, _) => { quit = true; result.TrySetResult(true); };
+            var body = new StackPanel { Spacing = 10, MinWidth = 250, Children = { settings, exit } };
+            if (!await ShowSheetAsync("Chrona", body, "Done", result: result)) return;
+            if (quit) TrayIcon_ExitClicked(this, EventArgs.Empty);
+            else OnResetDataRequested(this, EventArgs.Empty);
+        });
+    }
+
     private void TrayIcon_ExitClicked(object? sender, EventArgs e)
     {
         DispatcherQueue.TryEnqueue(async () =>
@@ -591,19 +609,9 @@ public sealed partial class MainWindow : Window, IDisposable
     private async Task<ContentDialogResult> ShowDialogAsync(
         string title, string content, string closeText = "OK", string? primaryText = null, XamlRoot? xamlRoot = null)
     {
-        var dialog = new ContentDialog
-        {
-            Title = title,
-            Content = content,
-            CloseButtonText = closeText,
-            XamlRoot = xamlRoot ?? Content.XamlRoot
-        };
-        if (primaryText != null)
-        {
-            dialog.PrimaryButtonText = primaryText;
-            dialog.DefaultButton = ContentDialogButton.Close;
-        }
-        return await dialog.ShowAsync();
+        var text = new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
+        return await ShowSheetAsync(title, text, closeText, primaryText == null ? null : SheetPrimary(primaryText))
+            ? ContentDialogResult.Primary : ContentDialogResult.None;
     }
 
     public void Dispose()
@@ -612,6 +620,7 @@ public sealed partial class MainWindow : Window, IDisposable
         _exitCommitted = true;
         _onExitCommitted?.Invoke();
 
+        _sheetResult?.TrySetResult(false);
         _trayIconHelper?.Dispose();
         UnregisterPowerNotification(ref _hConsoleDisplayState, "display state");
         UnregisterPowerNotification(ref _hSystemAwayMode, "away mode");
@@ -659,8 +668,7 @@ public sealed partial class MainWindow : Window, IDisposable
         if (_trayIconHelper != null)
         {
             _trayIconHelper.ShowClicked -= TrayIcon_ShowClicked;
-            _trayIconHelper.ExitClicked -= TrayIcon_ExitClicked;
-            _trayIconHelper.ResetClicked -= OnResetDataRequested;
+            _trayIconHelper.ActionsClicked -= TrayIcon_ActionsClicked;
         }
 
         _disposed = true;

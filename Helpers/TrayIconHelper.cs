@@ -16,30 +16,20 @@ public sealed class TrayIconHelper : IDisposable
     private const uint NIF_ICON = 0x00000002;
     private const uint NIF_TIP = 0x00000004;
 
-    private const uint MF_STRING = 0x00000000;
-    private const uint MF_SEPARATOR = 0x00000800;
-    private const uint TPM_LEFTALIGN = 0x0000;
-    private const uint TPM_RETURNCMD = 0x0100;
     private const uint IMAGE_ICON = 1;
     private const uint LR_LOADFROMFILE = 0x0010;
     private const uint LR_DEFAULTSIZE = 0x0040;
     private const uint LR_SHARED = 0x8000;
 
-    private const uint IDM_SHOW = 1001;
-    private const uint IDM_EXIT = 1002;
-    private const uint IDM_RESET = 1003;
-
     private readonly IntPtr _hWnd;
     private readonly IntPtr _hIcon;
     private readonly uint _taskbarCreatedMessage;
-    private IntPtr _hContextMenu;
     private bool _isIconAdded;
     private bool _disposed;
     private NOTIFYICONDATA _notifyIconData;
 
     public event EventHandler? ShowClicked;
-    public event EventHandler? ExitClicked;
-    public event EventHandler? ResetClicked;
+    public event EventHandler? ActionsClicked;
 
     public TrayIconHelper(IntPtr ownerHwnd)
     {
@@ -53,15 +43,6 @@ public sealed class TrayIconHelper : IDisposable
         if (File.Exists(iconPath))
             _hIcon = LoadImage(IntPtr.Zero, iconPath, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE | LR_SHARED);
 
-        _hContextMenu = CreatePopupMenu();
-        if (_hContextMenu != IntPtr.Zero)
-        {
-            AppendMenu(_hContextMenu, MF_STRING, IDM_SHOW, "Show");
-            AppendMenu(_hContextMenu, MF_SEPARATOR, 0, string.Empty);
-            AppendMenu(_hContextMenu, MF_STRING, IDM_RESET, "Delete all data…");
-            AppendMenu(_hContextMenu, MF_SEPARATOR, 0, string.Empty);
-            AppendMenu(_hContextMenu, MF_STRING, IDM_EXIT, "Exit");
-        }
     }
 
     public void AddIcon(string tip = "Chrona")
@@ -93,17 +74,6 @@ public sealed class TrayIconHelper : IDisposable
             _isIconAdded = false;
     }
 
-    private void ShowContextMenu()
-    {
-        if (_hContextMenu == IntPtr.Zero) return;
-
-        GetCursorPos(out var pt);
-        uint command = TrackPopupMenu(_hContextMenu, TPM_LEFTALIGN | TPM_RETURNCMD, pt.X, pt.Y, 0, _hWnd, IntPtr.Zero);
-        if (command == IDM_SHOW) ShowClicked?.Invoke(this, EventArgs.Empty);
-        else if (command == IDM_RESET) ResetClicked?.Invoke(this, EventArgs.Empty);
-        else if (command == IDM_EXIT) ExitClicked?.Invoke(this, EventArgs.Empty);
-    }
-
     public void HandleWindowMessage(uint msg, IntPtr wParam, IntPtr lParam)
     {
         if (_disposed) return;
@@ -115,7 +85,7 @@ public sealed class TrayIconHelper : IDisposable
         }
 
         if (msg != WM_TRAYICON_MSG) return;
-        if ((uint)lParam == WM_RBUTTONUP) ShowContextMenu();
+        if ((uint)lParam == WM_RBUTTONUP) ActionsClicked?.Invoke(this, EventArgs.Empty);
         else if ((uint)lParam == WM_LBUTTONUP) ShowClicked?.Invoke(this, EventArgs.Empty);
     }
 
@@ -124,10 +94,5 @@ public sealed class TrayIconHelper : IDisposable
         if (_disposed) return;
         _disposed = true;
         RemoveIcon();
-        if (_hContextMenu != IntPtr.Zero)
-        {
-            DestroyMenu(_hContextMenu);
-            _hContextMenu = IntPtr.Zero;
-        }
     }
 }

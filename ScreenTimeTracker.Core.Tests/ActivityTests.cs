@@ -8,6 +8,22 @@ namespace ScreenTimeTracker.Core.Tests;
 public sealed class ActivityTests : LedgerFixture
 {
     [TestMethod]
+    public void ActivityDisplayNames_UsesStoredFriendlyNameWithoutChangingIdentity()
+    {
+        using var db = OpenDatabase();
+        db.SaveSliceWithResult(CreateSlice("Editor", Start, 10));
+        var batch = new ActivityBatch();
+        var start = new DateTimeOffset(Start, TimeSpan.Zero);
+        batch.Add("editor", start, start.AddMinutes(1));
+        db.SaveActivity(batch);
+        var rows = db.Activity("0001-01-01", "9999-12-31", totals: true);
+        Assert.AreEqual("editor", rows.Single().App);
+        var names = db.ActivityDisplayNames(["editor", "unknown"]);
+        Assert.AreEqual("Fixture app", names["editor"]);
+        Assert.IsFalse(names.ContainsKey("unknown"));
+    }
+
+    [TestMethod]
     public void OverlappingProcesses_CountOnceAndSplitAtMidnight()
     {
         var activity = new ActivityBatch();

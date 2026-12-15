@@ -237,17 +237,14 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="96"/>
                             </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="RangeListMode"
+                            <Button x:Name="RangeListMode"
                                       Grid.ColumnSpan="4"
                                       Margin="0,0,0,6"
                                       HorizontalAlignment="Right"
                                       AutomationProperties.Name="Application list view"
                                       Visibility="Collapsed"
-                                      SelectedIndex="0"
-                                      SelectionChanged="RangeListMode_SelectionChanged">
-                                <ComboBoxItem Content="Time by app"/>
-                                <ComboBoxItem Content="Individual visits"/>
-                            </ComboBox>
+                                      Content="Time by app" CornerRadius="12"
+                                      Click="RangeListMode_Click"/>
                             <TextBlock Text="Your apps" FontSize="21" Grid.Row="1" Grid.ColumnSpan="3" Style="{ThemeResource BodyStrongTextBlockStyle}" HorizontalAlignment="Left"/>
 
                         </Grid>
@@ -281,5 +278,6 @@
             </StackPanel>
         </ScrollViewer>
         <Grid x:Name="ActivityPage" Grid.Row="2" Background="{ThemeResource ChronaCanvas}" Visibility="Collapsed"/>
+        <Grid x:Name="SheetLayer" Grid.RowSpan="3" Background="#990A1020" Visibility="Collapsed"/>
     </Grid>
 </Window>

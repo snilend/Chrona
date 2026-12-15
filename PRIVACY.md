@@ -18,7 +18,7 @@ Chrona writes `app_log.txt` in the same folder. Startup entries can include time
 
 ## Deletion and retention
 
-Open **Activity → Privacy & data** to keep 7, 30, 90 or 365 calendar days including today. The default is forever. A confirmed limit deletes older history and applies on subsequent tracking days. Choose **Delete all data…** there or from the tray menu to clear both history tables after confirmation. A successful reset preserves retention preferences, exports, the first-run marker and diagnostic logs. It does not securely erase storage. Tracking resumes if previously enabled. Remove any exported files separately.
+Open **Activity → Privacy & data** to keep 7, 30, 90 or 365 calendar days including today. The default is forever. A confirmed limit deletes older history and applies on subsequent tracking days. Choose **Delete all data…** there or from the in-app actions panel opened by right-clicking the tray icon to clear both history tables after confirmation. A successful reset preserves retention preferences, exports, the first-run marker and diagnostic logs. It does not securely erase storage. Tracking resumes if previously enabled. Remove any exported files separately.
 
 ## Windows permissions
 

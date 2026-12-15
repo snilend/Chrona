@@ -124,18 +124,21 @@ public sealed partial class MainWindow
         }
     }
 
-    private void SelectSegment(FrameworkElement owner, string? process)
+    private async void SelectSegment(FrameworkElement owner, string? process)
     {
         if (process != null) { OpenDetail(process); return; }
-        var menu = new MenuFlyout();
+        var list = new StackPanel { Spacing = 8 };
+        var result = new TaskCompletionSource<bool>();
+        string? selected = null;
         foreach (var item in _designReport.ListedApps.Where(x => x.Duration > TimeSpan.Zero &&
             !string.Equals(x.ProcessName, "Idle / Away", StringComparison.OrdinalIgnoreCase)).Skip(4))
         {
-            var choice = new MenuFlyoutItem { Text = item.Record.DisplayName + " · " + TimeFormatter.FormatTimeSpan(item.Duration) };
-            choice.Click += (_, _) => OpenDetail(item.ProcessName);
-            menu.Items.Add(choice);
+            var choice = new Button { Content = item.Record.DisplayName + " · " + TimeFormatter.FormatTimeSpan(item.Duration),
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(12) };
+            choice.Click += (_, _) => { selected = item.ProcessName; result.TrySetResult(true); };
+            list.Children.Add(choice);
         }
-        if (menu.Items.Count > 0) menu.ShowAt(owner);
+        if (list.Children.Count > 0 && await ShowSheetAsync("Other apps", list, result: result)) OpenDetail(selected);
     }
 
     private void OpenDetail(string? process)
@@ -154,16 +157,12 @@ public sealed partial class MainWindow
 
     private async void Balance_Click(object sender, RoutedEventArgs e)
     {
-        await new ContentDialog
-        {
-            Title = "Usage balance", XamlRoot = DashboardRoot.XamlRoot, CloseButtonText = "Done",
-            Content = new StackPanel { Spacing = 12, Children =
+        await ShowSheetAsync("Usage balance", new StackPanel { Spacing = 12, Children =
             {
                 new TextBlock { Text = $"Screen time  {TimeFormatter.FormatTimeSpan(_designReport.Summary.Total)}", FontSize = 20 },
                 new TextBlock { Text = $"Idle time  {TimeFormatter.FormatTimeSpan(_designReport.Summary.IdleTotal)}", FontSize = 18 },
                 new TextBlock { Text = "This compares recorded screen time with idle and away time. Time while tracking was stopped is excluded.", TextWrapping = TextWrapping.Wrap }
-            } }
-        }.ShowAsync();
+            } }, "Done");
     }
 
     private void RenderPeak(DashboardReport report)

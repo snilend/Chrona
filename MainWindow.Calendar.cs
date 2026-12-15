@@ -47,13 +47,8 @@ public sealed partial class MainWindow
             Grid.SetColumn(next, 2);
             header.Children.Add(previous); header.Children.Add(monthLabel); header.Children.Add(next);
             monthLabel.HorizontalAlignment = HorizontalAlignment.Center;
-            var dialog = new ContentDialog
-            {
-                Title = "Select dates", XamlRoot = DashboardRoot.XamlRoot,
-                PrimaryButtonText = "Show activity", CloseButtonText = "Cancel",
-                DefaultButton = ContentDialogButton.Primary,
-                Content = new StackPanel { Spacing = 14, MinWidth = 310, Children = { header, calendar, range, selected, today } }
-            };
+            var primary = SheetPrimary("Show activity");
+            var content = new StackPanel { Spacing = 14, MinWidth = 310, Children = { header, calendar, range, selected, today } };
 
             void Render()
             {
@@ -61,7 +56,7 @@ public sealed partial class MainWindow
                 previous.IsEnabled = month > new DateTime(1900, 1, 1);
                 next.IsEnabled = month.AddMonths(1) <= DateTime.Today;
                 selected.Text = waitingForEnd ? "Choose the final day" : DatePickerPopup.FormatPeriod(start, end);
-                dialog.IsPrimaryButtonEnabled = !waitingForEnd;
+                primary.IsEnabled = !waitingForEnd;
                 calendar.Children.Clear();
                 for (int i = 0; i < 7; i++)
                 {
@@ -100,7 +95,7 @@ public sealed partial class MainWindow
             today.Click += (_, _) => { start = DateTime.Today; end = null; waitingForEnd = false; month = new DateTime(start.Year, start.Month, 1); Render(); };
             range.Toggled += (_, _) => { end = null; waitingForEnd = range.IsOn; Render(); };
             Render();
-            return await dialog.ShowAsync() == ContentDialogResult.Primary ? (start, end == start ? null : end) : null;
+            return await ShowSheetAsync("Select dates", content, primary: primary) ? (start, end == start ? null : end) : null;
         }
         finally { _calendarOpen = false; }
     }
