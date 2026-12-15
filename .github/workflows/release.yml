@@ -20,14 +20,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ inputs.run_id || '49405207683' }}
+          RUN_ID: ${{ inputs.run_id || '49565751409' }}
         run: |
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > run.json
           jq -e '.conclusion=="success" and (.event=="workflow_dispatch" or .event=="push") and .head_branch=="master" and .path==".github/workflows/installer.yml" and .head_repository.full_name==env.GH_REPO' run.json
           sha=$(jq -r .head_sha run.json)
-          test "$sha" = "f94bbc6f14d1965c97c45f330e8d628ae37ef6cd"
+          test "$sha" = "b7cfba214a20603711e3e2a5adf5e7ca7d1d83bf"
           # The default-branch release commit can differ from the verified application
           # source only in this publishing workflow. Refuse any application change.
           release_sha=$(gh api "repos/$GH_REPO/branches/master" --jq '.commit.sha')
@@ -38,7 +38,9 @@ jobs:
           test -s Dashboard.png
           test -s Activity.png
           test -s Empty.png
+          test -s Calendar.png
+          test -s Applications.png
           test -s Chrona-Setup-x64.exe
           sha256sum Chrona-Setup-x64.exe > SHA256SUMS.txt
-          if gh release view v1.8.0-preview.5 >/dev/null 2>&1; then exit 0; fi
-          gh release create v1.8.0-preview.5 Chrona-Setup-x64.exe SHA256SUMS.txt Dashboard.png Activity.png Empty.png --target "$release_sha" --prerelease --title "Chrona 1.8.0 Preview 5 — Refined dashboard" --notes "Aligned full-width dashboard, interactive circular app-share graph, bar-only activity rhythm, custom calendar inside the date heading, gradient cards, improved empty-day layout, and persistent dashboard during date changes. Running setup upgrades the previous preview in place and retains usage history. The Windows upgrade test verifies both the updated executable and the preserved database record. Download Chrona-Setup-x64.exe and run it on Windows 11 x64. The installer includes the runtimes and installs for the current user. Startup is optional. This preview is unsigned. Windows may show an unknown publisher warning. Usage history stays on the PC and survives uninstall. Very short background processes can be missed. Based on Screeny by Arno Gevorkyan under Apache 2.0. Verified installer source: $sha. Release commit differs only in release workflow configuration."
+          if gh release view v1.8.0-preview.6 >/dev/null 2>&1; then exit 0; fi
+          gh release create v1.8.0-preview.6 Chrona-Setup-x64.exe SHA256SUMS.txt Dashboard.png Activity.png Empty.png Calendar.png Applications.png --target "$release_sha" --prerelease --title "Chrona 1.8.0 Preview 6 — In-app controls" --notes "Chrona-owned calendar, searchable app selector, period and retention choices, confirmation and tray action sheets. Activity details use friendly local application names when available, keeping stable process identity for tracking. No external lookups. Running setup upgrades the previous preview in place and retains usage history. The Windows upgrade test verifies both the updated executable and the preserved database record. Download Chrona-Setup-x64.exe and run it on Windows 11 x64. The installer includes the runtimes and installs for the current user. Startup is optional. This preview is unsigned. Windows may show an unknown publisher warning. Usage history stays on the PC and survives uninstall. Very short background processes can be missed. Based on Screeny by Arno Gevorkyan under Apache 2.0. Verified installer source: $sha. Release commit differs only in release workflow configuration."
