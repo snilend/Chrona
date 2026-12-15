@@ -34,7 +34,7 @@ public sealed partial class MainWindow
             MaxWidth = 520, MaxHeight = Math.Max(200, DashboardRoot.ActualHeight - 48),
             Margin = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Background = ChronaPalette.Brush(DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF25283Bu : 0xFFF8F6FFu),
-            TabFocusNavigation = KeyboardNavigationMode.Cycle };
+            TabFocusNavigation = KeyboardNavigationMode.Cycle, KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden };
         surface.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         surface.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         surface.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

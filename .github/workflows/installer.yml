@@ -207,6 +207,8 @@ jobs:
           $root=[Windows.Automation.AutomationElement]::FromHandle($win)
           function Invoke-Button([string]$name) {
             $condition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
+            $buttonType=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty),([Windows.Automation.ControlType]::Button)
+            $condition=[Windows.Automation.AndCondition]::new([Windows.Automation.Condition[]]@($condition,$buttonType))
             $control=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
             if (!$control) {throw "Missing control: $name"}
             $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
