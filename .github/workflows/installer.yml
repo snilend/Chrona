@@ -10,6 +10,12 @@ on:
       - MainWindow.Design.cs
       - MainWindow.Activity.cs
       - Helpers/ChartHelper.cs
+      - Helpers/TimelineViewport.cs
+      - Helpers/TimeFormatter.cs
+      - MainWindow.Sheets.cs
+      - MainWindow.Calendar.cs
+      - MainWindow.UI.cs
+      - MainWindow.xaml.cs
       - .github/workflows/installer.yml
 permissions:
   contents: read
