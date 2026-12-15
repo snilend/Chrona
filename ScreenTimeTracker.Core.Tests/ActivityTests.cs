@@ -8,6 +8,26 @@ namespace ScreenTimeTracker.Core.Tests;
 public sealed class ActivityTests : LedgerFixture
 {
     [TestMethod]
+    public void DayTimeline_IncludesIdleHoursAndSeparatesRepeatedHour()
+    {
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL");
+        var points = ActivityDayTimeline.Build([
+            new ActivityRow("app", "2026-10-25", 2, 120, 30000, 20000, 10000),
+            new ActivityRow("app", "2026-10-25", 2, 60, 60000, 40000, 20000),
+            new ActivityRow("app", "2026-10-25", 19, 60, 1000, 1000, 1000)
+        ], culture);
+        Assert.AreEqual(25, points.Length);
+        Assert.AreEqual("00:00", points[0].Key);
+        Assert.AreEqual("23:00", points[^1].Key);
+        Assert.AreEqual(0L, points[1].Values[0]);
+        Assert.AreEqual(30000L, points[2].Values[0]);
+        Assert.AreEqual(60000L, points[3].Values[0]);
+        Assert.AreEqual(91000L, points.Sum(p => p.Values[0]));
+        Assert.AreEqual(24, ActivityDayTimeline.Build([], culture).Length);
+        Assert.AreEqual("19:00", ScreenTimeTracker.Helpers.TimeFormatter.FormatClockHour(19, culture));
+    }
+
+    [TestMethod]
     public void ActivityDisplayNames_UsesStoredFriendlyNameWithoutChangingIdentity()
     {
         using var db = OpenDatabase();

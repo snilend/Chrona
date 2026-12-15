@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Automation;
 using ScreenTimeTracker.Services;
+using ScreenTimeTracker.Models;
 using System.Globalization;
 using Microsoft.UI.Xaml.Media;
 using ScreenTimeTracker.Helpers;
@@ -26,6 +27,16 @@ public sealed partial class MainWindow
             > 0 and < 1000 => "<1s",
             _ => $"{t.Seconds}s"
         };
+    }
+
+    private static async Task ResolveIdentityIconAsync(string process, Image target, FontIcon fallback)
+    {
+        try
+        {
+            var icon = await IconLoader.Instance.GetIconAsync(new AppUsageRecord { ProcessName = process });
+            if (icon != null) { target.Source = icon; fallback.Visibility = Visibility.Collapsed; }
+        }
+        catch (Exception ex) { App.LogException("Loading activity app icon failed", ex); }
     }
 
     private async void Activity_Click(object sender, RoutedEventArgs args)
@@ -66,6 +77,7 @@ public sealed partial class MainWindow
         }
         var graph = new LiveChartsCore.SkiaSharpView.WinUI.CartesianChart { Height = 300, AnimationsSpeed = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled ? TimeSpan.FromMilliseconds(350) : TimeSpan.Zero };
 
+        var viewport = new TimelineViewport(graph, "ActivityTimeline");
         var detail = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         var timeline = new ListView
@@ -100,7 +112,7 @@ public sealed partial class MainWindow
             {
                 new TextBlock { Text = "Activity timeline", FontSize = 23, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric.View } },
-                graph, detail
+                graph, viewport.View, detail
             } };
         var intervalsPanel = new StackPanel { Padding = new Thickness(16), Spacing = 10, Children =
             {
@@ -132,7 +144,7 @@ public sealed partial class MainWindow
             {
                 heading, intro,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period.View, date } },
-                new TextBlock { Text = "Application", FontSize = 13 }, app.View, metricCards, summary, split,
+                app.View, metricCards, summary, split,
                 new TextBlock { Text = "Runtime includes background processes. Non-idle counts foreground time within five minutes of input.", FontSize = 12, TextWrapping = TextWrapping.Wrap },
                 new Expander { Header = "Privacy & data", Content = privacy, HorizontalAlignment = HorizontalAlignment.Stretch },
                 status
@@ -150,24 +162,51 @@ public sealed partial class MainWindow
         bool changing = false, remove = false;
         string from = "", to = "";
         List<ActivityRow> totals = [], hourly = [];
+        app.View.MinHeight = 96;
+        app.View.Padding = new Thickness(16);
+        app.View.CornerRadius = new CornerRadius(22);
+        var identityGradient = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 1) };
+        bool dark = DashboardRoot.ActualTheme == ElementTheme.Dark;
+        identityGradient.GradientStops.Add(new GradientStop { Offset = 0, Color = ChronaPalette.Brush(dark ? 0xFF373358u : 0xFFEDE8FFu).Color });
+        identityGradient.GradientStops.Add(new GradientStop { Offset = 1, Color = ChronaPalette.Brush(dark ? 0xFF253B4Cu : 0xFFE2F4F6u).Color });
+        app.View.Background = identityGradient;
+        app.CreateSelectedContent = index =>
+        {
+            var icon = new Grid { Width = 64, Height = 64, CornerRadius = new CornerRadius(18), Background = ChronaPalette.Brush(0x557761DC) };
+            var placeholder = new FontIcon { Glyph = "\uECAA", FontSize = 28, Opacity = .75 };
+            var image = new Image { Width = 48, Height = 48, Stretch = Stretch.Uniform };
+            icon.Children.Add(placeholder); icon.Children.Add(image);
+            var labels = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center, Children = {
+                new TextBlock { Text = index >= 0 ? app.SelectedLabel : "Choose an application", FontSize = 23,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { Text = index >= 0 ? "App details · Change app" : "Select an app to explore its activity", FontSize = 12, Opacity = .7, TextTrimming = TextTrimming.CharacterEllipsis }
+            }};
+            var identity = new Grid { ColumnSpacing = 14 };
+            identity.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            identity.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            identity.Children.Add(icon); Grid.SetColumn(labels, 1); identity.Children.Add(labels);
+            if (index >= 0 && index < totals.Count) _ = ResolveIdentityIconAsync(totals[index].App, image, placeholder);
+            return identity;
+        };
 
         void Draw()
         {
             int m = metric.SelectedIndex;
-            if (m < 0 || app.SelectedIndex < 0 || app.SelectedIndex >= totals.Count) return;
-            var row = totals[app.SelectedIndex];
-            metricValues[0].Text = ElapsedLabel(row.Runtime);
-            metricValues[1].Text = ElapsedLabel(row.Foreground);
-            metricValues[2].Text = ElapsedLabel(row.Active);
-            summary.Text = $"Background  {ElapsedLabel(row.Runtime-row.Foreground)}";
+            if (m < 0) return;
+            bool hasApp = app.SelectedIndex >= 0 && app.SelectedIndex < totals.Count;
+            var row = hasApp ? totals[app.SelectedIndex] : default;
+            metricValues[0].Text = hasApp ? ElapsedLabel(row.Runtime) : "—";
+            metricValues[1].Text = hasApp ? ElapsedLabel(row.Foreground) : "—";
+            metricValues[2].Text = hasApp ? ElapsedLabel(row.Active) : "—";
+            summary.Text = hasApp ? $"Background  {ElapsedLabel(row.Runtime-row.Foreground)}" : "No activity recorded in this period.";
             string Label(ActivityRow r) => period.SelectedIndex switch
             {
-                0 => $"{r.Hour:00}:00  UTC{r.Offset / 60.0:+0.##;-0.##;0}",
                 1 or 2 or 5 => r.Day,
                 3 => r.Day[..7],
                 _ => r.Day[..4]
             };
-            var points = hourly.GroupBy(Label).Select(g =>
+            bool day = period.SelectedIndex == 0;
+            var points = day ? ActivityDayTimeline.Build(hourly) : hourly.GroupBy(Label).Select(g =>
                 (g.Key, Values: new[] { g.Sum(r => r.Runtime), g.Sum(r => r.Foreground), g.Sum(r => r.Active) })).ToArray();
             long peak = Math.Max(1L, points.Select(p => p.Values[m]).DefaultIfEmpty().Max());
             timeline.ItemsSource = points.Select(p => new Band(p.Key, ElapsedLabel(p.Values[m]),
@@ -183,9 +222,10 @@ public sealed partial class MainWindow
                 bars.Fill = new SolidColorPaint(chartColor);
             }
             else graph.Series = [new ColumnSeries<double> { Values = values, Name = captions[m], Fill = new SolidColorPaint(chartColor), Stroke = null, Rx = 6, Ry = 6, MaxBarWidth = 38 }];
-            graph.XAxes = [new Axis { Labels = points.Select(p => p.Key.Split(' ')[0]).ToArray(), TextSize = 11, LabelsPaint = new SolidColorPaint(ink), MinStep = Math.Max(1, points.Length / 7), SeparatorsPaint = null }];
+            graph.XAxes = [new Axis { Labels = points.Select(p => p.Key).ToArray(), TextSize = 11, LabelsPaint = new SolidColorPaint(ink), MinStep = Math.Max(1, points.Length / 7), SeparatorsPaint = null }];
             graph.YAxes = [new Axis { MinLimit = 0, LabelsPaint = new SolidColorPaint(ink), TextSize = 11, Labeler = h => $"{h:0.#}h" }];
-            detail.Text = points.Length > 0 ? "Select a bar or time period to compare all three metrics." : "No recorded intervals for this app and period.";
+            viewport.Configure(day);
+            detail.Text = hasApp && hourly.Count > 0 ? "Select a bar or hour to compare metrics." : "No recorded intervals for this app and period.";
         }
 
         async Task Load(bool range)
@@ -236,11 +276,8 @@ public sealed partial class MainWindow
                 }
                 if (app.SelectedIndex < 0 || app.SelectedIndex >= totals.Count)
                 {
-                    timeline.ItemsSource = null;
-                    graph.Series = Array.Empty<ISeries>();
-                    foreach (var value in metricValues) value.Text = "—";
-                    detail.Text = "No recorded intervals yet.";
-                    summary.Text = "No activity recorded in this period.";
+                    hourly = [];
+                    Draw();
                     return;
                 }
                 var selected = totals[app.SelectedIndex].App;

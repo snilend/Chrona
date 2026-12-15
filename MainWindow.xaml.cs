@@ -59,6 +59,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private bool _disposed;
     private bool _exitCommitted;
+    private TimelineViewport? _rhythmViewport;
     private bool _startupInitialized;
     private bool _trackingRequested;
     private TrackingPauseReason _trackingPauseReasons;
@@ -77,6 +78,8 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         _onExitCommitted = onExitCommitted;
         InitializeComponent();
+        _rhythmViewport = new TimelineViewport(UsageChartLive, "Rhythm");
+        RhythmZoomHost.Children.Add(_rhythmViewport.View);
 
         if (Content is FrameworkElement root)
         {

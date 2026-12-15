@@ -16,7 +16,7 @@ public sealed partial class MainWindow
     private TaskCompletionSource<bool>? _sheetResult;
 
     private async Task<bool> ShowSheetAsync(string title, FrameworkElement content, string closeText = "Cancel",
-        Button? primary = null, TaskCompletionSource<bool>? result = null)
+        Button? primary = null, TaskCompletionSource<bool>? result = null, bool scrollContent = true)
     {
         if (_sheetResult != null || _disposed) return false;
         var completion = result ?? new TaskCompletionSource<bool>();
@@ -42,12 +42,16 @@ public sealed partial class MainWindow
         var scroll = new ScrollViewer { Content = content, HorizontalScrollMode = ScrollMode.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         surface.Children.Add(header);
-        Grid.SetRow(scroll, 1); surface.Children.Add(scroll);
+        if (scrollContent) { Grid.SetRow(scroll, 1); surface.Children.Add(scroll); }
+        else { scroll.Content = null; Grid.SetRow(content, 1); surface.Children.Add(content); }
         Grid.SetRow(actions, 2); surface.Children.Add(actions);
         var escape = new KeyboardAccelerator { Key = VirtualKey.Escape };
         escape.Invoked += (_, e) => { e.Handled = true; completion.TrySetResult(false); };
         surface.KeyboardAccelerators.Add(escape);
         AutomationProperties.SetName(surface, title);
+        var backdrop = new Border { Background = new SolidColorBrush(Colors.Transparent) };
+        backdrop.PointerPressed += (_, e) => { e.Handled = true; completion.TrySetResult(false); };
+        SheetLayer.Children.Add(backdrop);
         SheetLayer.Children.Add(surface);
         SheetLayer.Visibility = Visibility.Visible;
         close.Focus(FocusState.Programmatic);
@@ -74,6 +78,8 @@ public sealed partial class MainWindow
         private string[] _items = [];
         private int _index = -1;
         internal Button View { get; }
+        internal string SelectedLabel => _index < 0 ? _label : _items[_index];
+        internal Func<int, UIElement>? CreateSelectedContent { get; set; }
         internal event EventHandler? SelectionChanged;
         internal InAppChoice(MainWindow owner, string label, string[]? items = null, int selected = -1, bool search = false)
         {
@@ -98,7 +104,7 @@ public sealed partial class MainWindow
             var grid = new Grid { ColumnSpacing = 12 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.Children.Add(text);
+            grid.Children.Add(CreateSelectedContent?.Invoke(_index) ?? text);
             var arrow = new FontIcon { Glyph = "\uE70D", FontSize = 12 };
             Grid.SetColumn(arrow, 1); grid.Children.Add(arrow);
             View.Content = grid;
@@ -108,7 +114,13 @@ public sealed partial class MainWindow
         {
             var result = new TaskCompletionSource<bool>();
             var list = new StackPanel { Spacing = 5 };
-            var panel = new StackPanel { Spacing = 12, MinWidth = 250 };
+            var panel = new Grid { RowSpacing = 12, Width = Math.Clamp(_owner.DashboardRoot.ActualWidth - 94, 230, 420) };
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var listScroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(0, 0, 17, 0) };
+            Grid.SetRow(listScroll, 1); panel.Children.Add(listScroll);
             int chosen = -1;
             void Render(string filter)
             {
@@ -131,9 +143,8 @@ public sealed partial class MainWindow
                 search.TextChanged += (_, _) => Render(search.Text);
                 panel.Children.Add(search);
             }
-            panel.Children.Add(list);
             Render("");
-            if (await _owner.ShowSheetAsync(_label, panel, result: result)) SelectedIndex = chosen;
+            if (await _owner.ShowSheetAsync(_label, panel, result: result, scrollContent: false)) SelectedIndex = chosen;
         }
     }
 }

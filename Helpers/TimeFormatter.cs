@@ -2,6 +2,9 @@ namespace ScreenTimeTracker.Helpers;
 
 public static class TimeFormatter
 {
+    public static string FormatClockHour(int hour, System.Globalization.CultureInfo? culture = null) =>
+        new DateTime(2000, 1, 1, hour, 0, 0).ToString("t", culture ?? System.Globalization.CultureInfo.CurrentCulture);
+
     public static string FormatTimeSpan(TimeSpan time, bool useTotalHours = false)
     {
         if (!useTotalHours)

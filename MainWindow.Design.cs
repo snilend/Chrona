@@ -171,10 +171,10 @@ public sealed partial class MainWindow
         int index = values.Length == 0 ? -1 : Array.IndexOf(values, values.Max());
         if (index < 0 || values[index] <= 0)
         {
-            PeakValue.Text = "—"; PeakDuration.Text = "No recorded activity"; PeakCard.IsEnabled = false; return;
+            PeakValue.Text = "—"; PeakDuration.Text = "—"; PeakCard.IsEnabled = false; return;
         }
         _peakDay = _viewModel.SelectedDate.AddDays(_viewModel.SelectedEndDate.HasValue ? index : 0);
-        PeakValue.Text = _viewModel.SelectedEndDate.HasValue ? _peakDay.ToString("MMM d") : DateTime.Today.AddHours(index / 2).ToString("h tt");
+        PeakValue.Text = _viewModel.SelectedEndDate.HasValue ? _peakDay.ToString("MMM d") : TimeFormatter.FormatClockHour(index / 2);
         PeakDuration.Text = TimeFormatter.FormatTimeSpan(TimeSpan.FromHours(values[index]));
         PeakCard.IsEnabled = true;
     }

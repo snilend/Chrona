@@ -140,6 +140,7 @@ public sealed partial class MainWindow
             activeReport,
             _viewModel.SelectedDate,
             _viewModel.SelectedEndDate);
+        _rhythmViewport?.Configure(!_viewModel.SelectedEndDate.HasValue);
         RefreshChartLabelPaint();
 
         var total = TimeFormatter.FormatTimeSpan(activeReport.Summary.Total);

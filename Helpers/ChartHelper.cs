@@ -354,95 +354,31 @@ namespace ScreenTimeTracker.Helpers
             var today = now.Date;
             var accessibleBars = new List<(string Hour, string Duration)>();
             {
-                var nonZeroHours = new List<int>(24);
+                var values = new List<double>(25);
+                var labels = new List<string>(25);
                 for (int hr = 0; hr < 24; hr++)
                 {
-                    if (hasSlot[hr << 1] || hasSlot[(hr << 1) | 1])
-                        nonZeroHours.Add(hr);
-                }
-
-                bool hasUsage = nonZeroHours.Count > 0;
-                if (!hasUsage)
-                {
-                    hasSlot[now.Hour << 1] = true;
-                    nonZeroHours.Add(now.Hour);
-                }
-
-                bool showCompact = selectedDate.Date == today || selectedDate.Date == today.AddDays(-1);
-
-                List<int> displayHours;
-                if (showCompact)
-                {
-                    displayHours = nonZeroHours;
-                }
-                else
-                {
-                    int earliestHour = nonZeroHours[0];
-                    int latestHour = nonZeroHours[^1];
-                    int filteredStartHour;
-                    int filteredEndHour;
-
-                    if (nonZeroHours.Count <= 3)
-                    {
-                        int middleHour = (earliestHour + latestHour) / 2;
-                        filteredStartHour = Math.Clamp(middleHour - 3, 0, earliestHour);
-                        filteredEndHour = Math.Clamp(middleHour + 3, latestHour, 23);
-                    }
-                    else
-                    {
-                        filteredStartHour = Math.Max(0, earliestHour - 1);
-                        filteredEndHour = Math.Min(23, latestHour + 1);
-                    }
-
-                    while (filteredEndHour - filteredStartHour < 5 && (filteredStartHour > 0 || filteredEndHour < 23))
-                    {
-                        if (filteredStartHour > 0) filteredStartHour--; else filteredEndHour++;
-                    }
-
-                    displayHours = new List<int>(Math.Max(0, filteredEndHour - filteredStartHour + 1));
-                    for (int h = filteredStartHour; h <= filteredEndHour; h++)
-                        displayHours.Add(h);
-                }
-
-                var values = new List<double>(displayHours.Count + 1);
-                var labels = new List<string>(displayHours.Count + 1);
-                bool useShortLabels = chart.ActualWidth < 500;
-                bool useMediumLabels = !useShortLabels && chart.ActualWidth < 700;
-
-                foreach (int hr in displayHours)
-                {
-                    int clockHour = hr % 12 == 0 ? 12 : hr % 12;
-                    string period = hr >= 12 ? "PM" : "AM";
-                    string hour = $"{clockHour} {period}";
-                    string label = useShortLabels ? $"{clockHour}{(hr >= 12 ? "p" : "a")}"
-                        : useMediumLabels ? $"{clockHour}{period}" : hour;
+                    string hour = TimeFormatter.FormatClockHour(hr);
                     int firstIdx = hr << 1;
                     int secondIdx = firstIdx | 1;
-                    bool hasRepeatedHour = hasSlot[secondIdx];
-                    if (!showCompact || !hasRepeatedHour || hasSlot[firstIdx])
-                    {
-                        AddBar(hourlySlots[firstIdx],
-                            hasRepeatedHour ? $"{label} (1st)" : label,
-                            hasRepeatedHour ? $"{hour} (first occurrence)" : hour);
-                    }
-                    if (hasRepeatedHour)
-                        AddBar(hourlySlots[secondIdx], $"{label} (2nd)", $"{hour} (second occurrence)");
+                    bool repeated = hasSlot[secondIdx];
+                    AddBar(hourlySlots[firstIdx], repeated ? $"{hour} (1)" : hour,
+                        repeated ? $"{hour} (first occurrence)" : hour);
+                    if (repeated)
+                        AddBar(hourlySlots[secondIdx], $"{hour} (2)", $"{hour} (second occurrence)");
                 }
 
                 void AddBar(double hours, string axisLabel, string hour)
                 {
                     values.Add(hours);
                     labels.Add(axisLabel);
-                    if (hasUsage && hours > 0)
-                    {
-                        var duration = TimeSpan.FromTicks((long)Math.Round(hours * TimeSpan.TicksPerHour));
-                        accessibleBars.Add((hour, TimeFormatter.FormatTimeSpan(duration)));
-                    }
+                    var duration = TimeSpan.FromTicks((long)Math.Round(hours * TimeSpan.TicksPerHour));
+                    accessibleBars.Add((hour, TimeFormatter.FormatTimeSpan(duration)));
                 }
 
                 ApplySeries(chart, values, seriesColor, mode);
                 chart.AnimationsSpeed = ChartMotion();
-                chart.XAxes = CreateXAxes(labels, useShortLabels ? 0 : 45, 1);
+                chart.XAxes = CreateXAxes(labels, 0, 3);
                 chart.YAxes = CreateYAxes(1, 0.25);
             }
 

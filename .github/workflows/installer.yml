@@ -62,9 +62,9 @@ jobs:
       - name: Install the previous release and seed local history before upgrading
         run: |
           $ErrorActionPreference = 'Stop'
-          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.5/Chrona-Setup-x64.exe'
+          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.6/Chrona-Setup-x64.exe'
           Invoke-WebRequest $previous -OutFile PreviousSetup.exe
-          if ((Get-FileHash PreviousSetup.exe).Hash -ne 'fd437868be807bdbe09197902d4af869117cf871b0fe0479362420fc9c8777e7') { throw 'Unexpected previous installer' }
+          if ((Get-FileHash PreviousSetup.exe).Hash -ne '569c2f416d9242c74ea14666e67af4384f7498c881d0afec3995fec579dae516') { throw 'Unexpected previous installer' }
           $old = Start-Process .\PreviousSetup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($old.ExitCode) { throw "Previous setup failed $($old.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
@@ -101,7 +101,7 @@ jobs:
           if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
           if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
           $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
-          if ($version -ne "1.8.0-preview.6") { throw "Unexpected installed version: $version" }
+          if ($version -ne "1.8.0-preview.7") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
@@ -177,6 +177,8 @@ jobs:
           public class DesktopPreview {
             [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
             [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint dx,uint dy,uint data,UIntPtr extra);
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
             [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
           }
@@ -217,7 +219,13 @@ jobs:
           Invoke-Button 'Open Chrona calendar'
           Save-Preview Calendar
           Invoke-Button 'Previous month'
-          Invoke-Button Cancel
+          # Click the dimmed backdrop rather than using the close button.
+          [DesktopPreview]::SetCursorPos(35,110) | Out-Null
+          [DesktopPreview]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+          [DesktopPreview]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 700
+          $monthCondition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),'Previous month'
+          if ($root.FindFirst([Windows.Automation.TreeScope]::Descendants,$monthCondition)) { throw 'Calendar did not dismiss on backdrop click' }
           Invoke-Button 'Previous period'
           Start-Sleep 1
           Save-Preview Empty
@@ -253,6 +261,12 @@ jobs:
           Invoke-Button Cancel
           Invoke-Id ActivityMetric0
           Invoke-Id ActivityMetric2
+          Invoke-Id ActivityTimelineZoomIn
+          $spanCondition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty),'ActivityTimelineSpan'
+          $span=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$spanCondition)
+          if (!$span -or $span.Current.Name -ne '12h') { throw 'Timeline did not zoom to 12 hours' }
+          Save-Preview ActivityZoom
+          Invoke-Id ActivityTimelineFit
           Write-Host 'Usage segment opens app details and metric cards change the graph'
           Save-Preview Activity
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -265,5 +279,6 @@ jobs:
             Calendar.png
             Applications.png
             Activity.png
+            ActivityZoom.png
           if-no-files-found: error
           retention-days: 2
