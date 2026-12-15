@@ -26,7 +26,6 @@ public class AppUsageRecord : INotifyPropertyChanged
     public string ApplicationName { get; set; } = string.Empty;
     public string DisplayName => Services.AppNames.Get(ProcessName) ?? ApplicationProcessingHelper.FriendlyName(ApplicationName, null) ?? ProcessName;
     public DateTime Date { get; set; }
-    public DateTime? LastUpdated { get; set; }
     internal UsageSlice? FinalizedForReport { get; set; }
     internal (DateTimeOffset Start, DateTimeOffset End)? CapturedInterval { get; init; }
     internal bool HasPositiveInterval => CapturedInterval is { } interval
@@ -125,7 +124,6 @@ public class AppUsageRecord : INotifyPropertyChanged
         IsFocused = IsFocused,
         ApplicationName = ApplicationName,
         Date = Date,
-        LastUpdated = LastUpdated,
         StartTime = StartTime,
         EndTime = EndTime,
         CapturedInterval = CapturedInterval,
