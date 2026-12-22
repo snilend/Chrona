@@ -371,7 +371,8 @@ jobs:
           $h=$area.Height+9
           function Save-Wide([string]$name) {
             Start-Sleep 3
-            $image=New-Object System.Drawing.Bitmap $area.Width,$area.Height
+            # PrimaryScreen still reports the size from before the change.
+            $image=New-Object System.Drawing.Bitmap 1920,1080
             $graphics=[Drawing.Graphics]::FromImage($image)
             $graphics.CopyFromScreen(0,0,0,0,$image.Size)
             $image.Save("$pwd\$name.png",[Drawing.Imaging.ImageFormat]::Png)
