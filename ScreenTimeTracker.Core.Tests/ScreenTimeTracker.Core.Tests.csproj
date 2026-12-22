@@ -16,6 +16,6 @@
   <ItemGroup>
     <Compile Include="../Helpers/ApplicationProcessingHelper.cs;../Helpers/BoundedIconCache.cs;../Helpers/DashboardLiveUpdateGate.cs;../Helpers/DashboardUsage.cs;../Helpers/DatePickerPopup.Period.cs;../Helpers/HistoricalReportRefreshState.cs;../Helpers/SingleInstanceActivation.cs;../Helpers/TimeFormatter.cs;../Helpers/TitleBarCaptionPalette.cs" LinkBase="Production" />
     <Compile Include="../Models/AppUsageRecord.cs;../Models/ProcessFilter.cs;../Models/UsageSlice.cs" LinkBase="Production" />
-    <Compile Include="../Helpers/Win32Interop.cs;../Services/ActivityMonitor.cs;../Services/ProcessInventory.cs;../Services/ActivityBatch.cs;../Services/ActivityStore.cs;../Services/DatabaseService.cs;../Services/UsageReportSnapshot.cs;../Services/UsageSliceWriter.cs;../Services/WindowTrackingService.cs" LinkBase="Production" />
+    <Compile Include="../Helpers/Win32Interop.cs;../Services/ActivityMonitor.cs;../Services/ProcessInventory.cs;../Services/AppNames.cs;../Services/AppStorage.cs;../Services/DataCleanup.cs;../Services/ActivityBatch.cs;../Services/ActivityStore.cs;../Services/DatabaseService.cs;../Services/UsageReportSnapshot.cs;../Services/UsageSliceWriter.cs;../Services/WindowTrackingService.cs" LinkBase="Production" />
   </ItemGroup>
 </Project>

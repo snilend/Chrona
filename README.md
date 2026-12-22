@@ -14,6 +14,10 @@ Choose **Activity** next to the date picker to compare runtime, foreground time 
 
 Read [measurement rules, known limitations and the Windows validation plan](docs/advanced.md) before relying on the results. The background inventory can miss short-lived processes. All new measurements are independent of the original media-aware dashboard.
 
+## Apps and data
+
+**Apps & data** lists each application with its record count and estimated size. You can rename an application, delete its history, or delete a period for every application. History is kept in the `Data` folder beside the app; choose another empty folder and it moves there when Chrona restarts. Uninstalling keeps that folder.
+
 ## Original dashboard
 
 While Chrona runs, it records time for the app you are using.

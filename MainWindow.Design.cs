@@ -31,7 +31,7 @@ public sealed partial class MainWindow
             !string.Equals(x.ProcessName, "Idle / Away", StringComparison.OrdinalIgnoreCase)).ToArray();
         var top = apps.Take(4).ToArray();
         double other = apps.Skip(4).Sum(a => a.Duration.TotalSeconds);
-        string key = string.Join("|", top.Select(a => $"{a.ProcessName}:{Math.Round(a.Duration.TotalMinutes)}")) + $"|{Math.Round(other / 60)}";
+        string key = string.Join("|", top.Select(a => $"{a.ProcessName}:{a.Record.DisplayName}:{Math.Round(a.Duration.TotalMinutes)}")) + $"|{Math.Round(other / 60)}";
         RingValue.Text = apps.Length.ToString();
         TopCardNote.Text = apps.Length == 0 ? "Nothing recorded for these dates yet. Your activity will appear here automatically." : "Explore the app to see runtime, foreground and active usage.";
         DistributionLabel.Text = apps.Length == 0 ? "No recorded activity yet" :
@@ -284,22 +284,11 @@ public sealed partial class MainWindow
         QuickPeriods.VerticalAlignment = VerticalAlignment.Center;
     }
 
-    private bool? _wideCards;
-    private void CardLayout_SizeChanged(object sender, SizeChangedEventArgs e)
+    private void OverviewNav_Click(object sender, RoutedEventArgs e)
     {
-        if (ScreenCard == null || TopCard == null || ChartCard == null || UsageListView == null || InsightGrid == null) return;
-        bool wide = e.NewSize.Width >= 760;
-        if (_wideCards == wide) return;
-        _wideCards = wide;
-        CardLayout.ColumnDefinitions[1].Width = new GridLength(wide ? 1 : 0, GridUnitType.Star);
-        Grid.SetRow(TopCard, wide ? 0 : 1); Grid.SetColumn(TopCard, wide ? 1 : 0);
-        Grid.SetRow(ChartCard, wide ? 1 : 2);
-        Grid.SetRow(UsageListView, wide ? 1 : 3); Grid.SetColumn(UsageListView, wide ? 1 : 0);
-        Grid.SetRow(InsightGrid, wide ? 2 : 4);
-        UsageChartLive.Height = wide ? 255 : 225;
+        _nextPage = null;
+        _activityClosed?.TrySetResult();
     }
-
-    private void OverviewNav_Click(object sender, RoutedEventArgs e) => _activityClosed?.TrySetResult();
 
     private void UsageItem_Click(object sender, ItemClickEventArgs e)
     {
