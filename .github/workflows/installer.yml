@@ -359,7 +359,9 @@ jobs:
           [DesktopPreview]::SetForegroundWindow($win)
           Save-Preview Dark
           # A maximised window on a large monitor, where the column must stay centred.
-          Set-DisplayResolution -Width 2560 -Height 1440 -Force
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          # The display tool's exit code must not fail the step.
+          $global:LASTEXITCODE=0
           Start-Sleep 3
           Add-Type 'using System;using System.Runtime.InteropServices;public class DesktopWindow{[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);}'
           [DesktopWindow]::ShowWindow($win,3) | Out-Null

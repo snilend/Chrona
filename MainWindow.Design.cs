@@ -49,18 +49,9 @@ public sealed partial class MainWindow
             double gap = sweep >= 359.9 ? 0.1 : Math.Min(2.5, sweep * .15);
             double begin = angle + gap / 2, length = sweep - gap;
             angle += sweep;
-            Point At(double degrees) => new(100 + 80 * Math.Cos(degrees * Math.PI / 180), 100 + 80 * Math.Sin(degrees * Math.PI / 180));
-            var figure = new PathFigure { StartPoint = At(begin) };
-            // Two arcs for a large segment, since nearly equal endpoints are ambiguous.
-            int parts = length > 180 ? 2 : 1;
-            for (int i = 1; i <= parts; i++)
-                figure.Segments.Add(new ArcSegment { Point = At(begin + length * i / parts), Size = new Size(80, 80), SweepDirection = SweepDirection.Clockwise });
-            var geometry = new PathGeometry();
-            geometry.Figures.Add(figure);
-
             string percent = $"{100 * seconds / sum:0}%";
             string description = $"{label} · {TimeFormatter.FormatShort(TimeSpan.FromSeconds(seconds))} · {percent}";
-            var arc = new Microsoft.UI.Xaml.Shapes.Path { Data = geometry, Stroke = ChronaPalette.Brush(color), StrokeThickness = 20 };
+            var arc = RingArc(begin, length, color);
             ToolTipService.SetToolTip(arc, description);
             arc.PointerEntered += (_, _) => arc.StrokeThickness = 24;
             arc.PointerExited += (_, _) => arc.StrokeThickness = 20;
@@ -84,6 +75,20 @@ public sealed partial class MainWindow
             legend.Click += (_, _) => SelectSegment(process);
             DistributionLegend.Children.Add(legend);
         }
+    }
+
+    // Part of a ring of radius 80 around (100,100), from an angle in degrees.
+    private static Microsoft.UI.Xaml.Shapes.Path RingArc(double begin, double length, uint color)
+    {
+        Point At(double degrees) => new(100 + 80 * Math.Cos(degrees * Math.PI / 180), 100 + 80 * Math.Sin(degrees * Math.PI / 180));
+        var figure = new PathFigure { StartPoint = At(begin) };
+        // Two arcs for a large part, since nearly equal endpoints are ambiguous.
+        int parts = length > 180 ? 2 : 1;
+        for (int i = 1; i <= parts; i++)
+            figure.Segments.Add(new ArcSegment { Point = At(begin + length * i / parts), Size = new Size(80, 80), SweepDirection = SweepDirection.Clockwise });
+        var geometry = new PathGeometry();
+        geometry.Figures.Add(figure);
+        return new Microsoft.UI.Xaml.Shapes.Path { Data = geometry, Stroke = ChronaPalette.Brush(color), StrokeThickness = 20 };
     }
 
     private async void SelectSegment(string? process)
