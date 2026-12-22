@@ -30,12 +30,13 @@ public partial class DatabaseService
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
-            string app = ApplicationNameNormalizer.NormalizeProcessName(reader.GetString(0)).ToLowerInvariant();
+            // Visit rows come first, so their spelling of the name is the one shown.
+            string app = ApplicationNameNormalizer.NormalizeProcessName(reader.GetString(0));
             var total = totals.GetValueOrDefault(app);
             totals[app] = (total.Records + reader.GetInt64(1), total.Bytes + reader.GetInt64(2));
         }
         return totals.Select(p => new AppDataUsage(p.Key, p.Value.Records, p.Value.Bytes))
-            .OrderByDescending(p => p.Bytes).ThenBy(p => p.App, StringComparer.Ordinal).ToList();
+            .OrderByDescending(p => p.Bytes).ThenBy(p => p.App, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     // Deletes one application, or every application when app is null, within the days.

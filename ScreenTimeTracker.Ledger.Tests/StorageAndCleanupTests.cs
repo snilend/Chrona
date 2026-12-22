@@ -109,14 +109,14 @@ public sealed class StorageAndCleanupTests
         Seed(folder, ("2026-01-01", "Code"), ("2026-02-01", "Code"), ("2026-01-01", "Edge"));
         using var database = new DatabaseService(Path.Combine(folder, AppStorage.DatabaseName));
         var all = database.DataUsage(DateTime.MinValue, DateTime.MaxValue);
-        Assert.AreEqual(4, all.Single(a => a.App == "code").Records);
-        Assert.IsGreaterThan(0, all.Single(a => a.App == "edge").Bytes);
+        Assert.AreEqual(4, all.Single(a => a.App == "Code").Records);
+        Assert.IsGreaterThan(0, all.Single(a => a.App == "Edge").Bytes);
         Assert.IsGreaterThan(0, database.StoredBytes());
 
         database.DeleteData("code", new(2026, 1, 1), new(2026, 1, 31));
         Assert.AreEqual(4, Count(folder));
         database.DeleteData(null, new(2026, 1, 1), new(2026, 1, 31));
-        Assert.AreEqual("code", database.DataUsage(DateTime.MinValue, DateTime.MaxValue).Single().App);
+        Assert.AreEqual("Code", database.DataUsage(DateTime.MinValue, DateTime.MaxValue).Single().App);
     }
 
     [TestMethod]
