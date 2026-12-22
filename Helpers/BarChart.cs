@@ -69,7 +69,7 @@ public sealed class BarChart : Grid
             Children.Add(button);
         }
 
-        int step = bars.Count == 24 ? 3 : (int)Math.Ceiling(bars.Count / 7.0);
+        int step = bars.Count == 24 ? 6 : (int)Math.Ceiling(bars.Count / 7.0);
         for (int i = 0; i < bars.Count; i += step)
         {
             var label = new TextBlock { Text = bars[i].Axis, FontSize = 11, Opacity = .65, TextTrimming = TextTrimming.CharacterEllipsis };
