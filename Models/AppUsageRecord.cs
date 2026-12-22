@@ -34,8 +34,6 @@ public class AppUsageRecord : INotifyPropertyChanged
         : EndTime > StartTime;
 
 #if !UNIT_TEST
-    public Microsoft.UI.Xaml.Media.SolidColorBrush ChronaColor => Helpers.ChronaPalette.ForApp(ProcessName);
-
     private BitmapImage? _appIcon;
     private bool _loadingIcon;
     private bool _hasResolvedIcon;
@@ -53,6 +51,22 @@ public class AppUsageRecord : INotifyPropertyChanged
     }
 
     public Visibility PlaceholderIconVisibility => _appIcon == null ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility DetailVisibility => IsIdle ? Visibility.Collapsed : Visibility.Visible;
+
+    private double _share;
+
+    // Length of this row's bar, from 0 to 1.
+    public double Share
+    {
+        get => _share;
+        set
+        {
+            if (_share == value) return;
+            _share = value;
+            NotifyPropertyChanged();
+        }
+    }
 #endif
 
     private DateTime _startTime;

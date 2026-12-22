@@ -132,13 +132,13 @@ public sealed partial class MainWindow
             : DashboardReport.Empty;
 
         _chartBars = ChartHelper.Bars(activeReport, _viewModel.SelectedDate, _viewModel.SelectedEndDate);
-        UsageChart.Show(_chartBars, 0xFF7761DC);
+        UsageChart.Show(_chartBars, ChronaPalette.Accent(DashboardRoot.ActualTheme == ElementTheme.Dark));
 
         var total = TimeFormatter.FormatTimeSpan(activeReport.Summary.Total);
-        ChartTimeValue.Text = total;
         UpdateSummaryTab(activeReport, total);
         if (_viewModel.IsDateRangeSelected)
             DailyAverage.Text = TimeFormatter.FormatTimeSpan(activeReport.Summary.DailyAverage);
+        UpdateShares();
     }
 
     private void InitializeWindowTheme()
@@ -197,7 +197,7 @@ public sealed partial class MainWindow
         HistoryDashboard.Visibility = Visibility.Visible;
         HistoryStatusPanel.Visibility = Visibility.Visible;
         HistoryStatusPanel.Opacity = state == HistoryState.Ready ? 0 : 1;
-        CardLayout.IsHitTestVisible = state == HistoryState.Ready;
+        UsageListView.IsHitTestVisible = state == HistoryState.Ready;
         LoadingIndicator.IsActive = _isReloading;
         LoadingIndicator.Opacity = _isReloading ? 1 : 0;
         LoadingIndicator.Visibility = Visibility.Visible;
@@ -223,11 +223,8 @@ public sealed partial class MainWindow
 
 
         SummaryTitle.Text = end.HasValue ? "Recorded screen time" : start == today ? "Screen time today" : "Screen time";
-        RenderDateStrip(start, end);
+        RenderPeriodSelection(start, end);
         DateDisplay.Text = dates;
-        ViewModePanel.Visibility = end.HasValue || start == today || start == today.AddDays(-1)
-            ? Visibility.Collapsed
-            : Visibility.Visible;
     }
 
     private void RefreshPeriodCaptionsForNewDay()
@@ -248,38 +245,12 @@ public sealed partial class MainWindow
         try
         {
             TotalScreenTime.Text = total;
-            RenderDistribution(report);
-            bool showIdle = true;
-            IdleRow.Visibility = showIdle ? Visibility.Visible : Visibility.Collapsed;
+            _designReport = report;
             IdleTimeValue.Text = TimeFormatter.FormatTimeSpan(report.Summary.IdleTotal);
+            IdleRow.Visibility = report.Summary.IdleTotal > TimeSpan.Zero ? Visibility.Visible : Visibility.Collapsed;
 
             if (_viewModel.ShowAppTotals)
                 UpdateAppTotals(_viewModel.RankedApps, report.ListedApps);
-
-            var mostUsed = report.MostUsed;
-            if (mostUsed.Record is { } mostUsedApp)
-            {
-                MostUsedApp.Text = mostUsedApp.DisplayName;
-                MostUsedAppTime.Text = TimeFormatter.FormatTimeSpan(mostUsed.Duration);
-
-                if (MostUsedIconHost.DataContext is AppUsageRecord displayed &&
-                    string.Equals(ApplicationNameNormalizer.NormalizeProcessName(displayed.ProcessName),
-                        mostUsed.ProcessName, StringComparison.OrdinalIgnoreCase))
-                {
-                    displayed.LoadAppIconIfNeeded(mostUsedApp);
-                }
-                else
-                {
-                    mostUsedApp.LoadAppIconIfNeeded();
-                    MostUsedIconHost.DataContext = mostUsedApp;
-                }
-            }
-            else
-            {
-                MostUsedApp.Text = "No apps recorded";
-                MostUsedAppTime.Text = "—";
-                MostUsedIconHost.DataContext = null;
-            }
         }
         catch (Exception ex)
         {
@@ -409,7 +380,7 @@ public sealed partial class MainWindow
                     RangeListMode.Visibility = isRange ? Visibility.Visible : Visibility.Collapsed;
                     AveragePanel.Visibility = isRange ? Visibility.Visible : Visibility.Collapsed;
                     UpdatePeriodCaptions();
-                    ChartSelection.Text = "Select a bar to inspect its duration";
+                    ChartSelection.Text = string.Empty;
                 }
                 if (!isRange)
                 {
@@ -520,6 +491,7 @@ public sealed partial class MainWindow
         }
 
         CleanupSystemProcesses();
+        UpdateShares();
         if (replaceTracking)
             ResetReportSliceTracking(reportPendingKeys, listedOpenVisit: null);
         else if (reportPendingKeys != null)
@@ -667,6 +639,7 @@ public sealed partial class MainWindow
         if (ranked && _loadedDashboardReport is { } loaded && GetCurrentViewDateRange() == (loaded.Start, loaded.End))
             UpdateAppTotals(_viewModel.RankedApps, loaded.Report.ListedApps);
         _viewModel.ShowAppTotals = ranked;
+        UpdateShares();
         if (!ranked)
         {
             if (_rangeVisitsLoaded)
@@ -756,8 +729,6 @@ public sealed partial class MainWindow
 
     private void DoIconRetry()
     {
-        if (MostUsedIconHost.DataContext is AppUsageRecord displayed)
-            displayed.LoadAppIconIfNeeded();
         foreach (var rec in _viewModel.ListedRecords)
             rec.LoadAppIconIfNeeded();
     }
@@ -852,6 +823,7 @@ public sealed partial class MainWindow
         if (!record.EndTime.HasValue && contributes)
             _listedOpenVisit = (record.ProcessName, record.StartTime);
 
+        UpdateShares();
         _liveGate.MarkChartDirty();
         if (_reconcilingReport && (existing == null || focusChanged || (finalized != null && contributes)))
             _chartRefreshRequested = true;

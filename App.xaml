@@ -10,48 +10,39 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
+                <!-- One accent for controls and charts. -->
+                <Color x:Key="SystemAccentColor">#007AFF</Color>
+                <Color x:Key="SystemAccentColorLight1">#1A86FF</Color>
+                <Color x:Key="SystemAccentColorLight2">#409CFF</Color>
+                <Color x:Key="SystemAccentColorLight3">#73B7FF</Color>
+                <Color x:Key="SystemAccentColorDark1">#0071EB</Color>
+                <Color x:Key="SystemAccentColorDark2">#0062CC</Color>
+                <Color x:Key="SystemAccentColorDark3">#004A99</Color>
                 <ResourceDictionary.ThemeDictionaries>
                     <ResourceDictionary x:Key="Light">
-                        <LinearGradientBrush x:Key="ChronaCanvas" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#E2E8F8" Offset="0"/><GradientStop Color="#F8E9E2" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaSurface" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F4F2FC" Offset="1"/></LinearGradientBrush>
-                        <SolidColorBrush x:Key="ChronaRaised" Color="#F3F4FA"/>
-                        <SolidColorBrush x:Key="ChronaLine" Color="#E7E8F0"/>
-
-                        <LinearGradientBrush x:Key="ChronaScreen" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F5F0FF" Offset="0"/><GradientStop Color="#E6DDFB" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaTop" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F0F9FD" Offset="0"/><GradientStop Color="#E0F5F2" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaRhythm" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F2E8FA" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaApps" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F9FAFF" Offset="0"/><GradientStop Color="#E8ECF9" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaInsight" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F5E7F2" Offset="1"/></LinearGradientBrush>
-                    <SolidColorBrush x:Key="ChronaMuted" Color="#665A80"/>
-                        <SolidColorBrush x:Key="ChronaRingTrack" Color="#D9CEE9"/>
+                        <SolidColorBrush x:Key="ChronaCanvas" Color="#F5F5F7"/>
+                        <SolidColorBrush x:Key="ChronaSurface" Color="#FFFFFF"/>
+                        <SolidColorBrush x:Key="ChronaRaised" Color="#E9E9EC"/>
+                        <SolidColorBrush x:Key="ChronaLine" Color="#E5E5EA"/>
+                        <SolidColorBrush x:Key="ChronaMuted" Color="#6E6E73"/>
+                        <SolidColorBrush x:Key="ChronaAccent" Color="#007AFF"/>
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="Default">
-                        <LinearGradientBrush x:Key="ChronaCanvas" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#112D49" Offset="0"/><GradientStop Color="#332335" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaSurface" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#23263C" Offset="0"/><GradientStop Color="#24202F" Offset="1"/></LinearGradientBrush>
-                        <SolidColorBrush x:Key="ChronaRaised" Color="#292A3D"/>
-                        <SolidColorBrush x:Key="ChronaLine" Color="#36374B"/>
-
-                        <LinearGradientBrush x:Key="ChronaScreen" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#28334B" Offset="0"/><GradientStop Color="#3A2358" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaTop" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#203A49" Offset="0"/><GradientStop Color="#242C35" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaRhythm" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#332640" Offset="0"/><GradientStop Color="#232638" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaApps" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#282B41" Offset="0"/><GradientStop Color="#202837" Offset="1"/></LinearGradientBrush>
-                        <LinearGradientBrush x:Key="ChronaInsight" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#333045" Offset="0"/><GradientStop Color="#302932" Offset="1"/></LinearGradientBrush>
-                    <SolidColorBrush x:Key="ChronaMuted" Color="#C1BBD1"/>
-                        <SolidColorBrush x:Key="ChronaRingTrack" Color="#4E5266"/>
+                        <SolidColorBrush x:Key="ChronaCanvas" Color="#1C1C1E"/>
+                        <SolidColorBrush x:Key="ChronaSurface" Color="#2C2C2E"/>
+                        <SolidColorBrush x:Key="ChronaRaised" Color="#3A3A3C"/>
+                        <SolidColorBrush x:Key="ChronaLine" Color="#38383A"/>
+                        <SolidColorBrush x:Key="ChronaMuted" Color="#98989D"/>
+                        <SolidColorBrush x:Key="ChronaAccent" Color="#0A84FF"/>
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="HighContrast">
                         <SolidColorBrush x:Key="ChronaCanvas" Color="{ThemeResource SystemColorWindowColor}"/>
                         <SolidColorBrush x:Key="ChronaSurface" Color="{ThemeResource SystemColorWindowColor}"/>
                         <SolidColorBrush x:Key="ChronaRaised" Color="{ThemeResource SystemColorWindowColor}"/>
                         <SolidColorBrush x:Key="ChronaLine" Color="{ThemeResource SystemColorWindowTextColor}"/>
-                    <SolidColorBrush x:Key="ChronaMuted" Color="{ThemeResource SystemColorWindowTextColor}"/>
-                        <SolidColorBrush x:Key="ChronaRingTrack" Color="{ThemeResource SystemColorWindowTextColor}"/>
-                    <SolidColorBrush x:Key="ChronaScreen" Color="{ThemeResource SystemColorWindowColor}"/>
-                        <SolidColorBrush x:Key="ChronaTop" Color="{ThemeResource SystemColorWindowColor}"/>
-                        <SolidColorBrush x:Key="ChronaRhythm" Color="{ThemeResource SystemColorWindowColor}"/>
-                        <SolidColorBrush x:Key="ChronaApps" Color="{ThemeResource SystemColorWindowColor}"/>
-                        <SolidColorBrush x:Key="ChronaInsight" Color="{ThemeResource SystemColorWindowColor}"/>
-                        </ResourceDictionary>
+                        <SolidColorBrush x:Key="ChronaMuted" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                        <SolidColorBrush x:Key="ChronaAccent" Color="{ThemeResource SystemColorHighlightColor}"/>
+                    </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
             <Style x:Key="DatePickerSurfaceStyle" TargetType="Grid">
                 <Setter Property="Background" Value="{ThemeResource ApplicationPageBackgroundThemeBrush}" />

@@ -25,13 +25,15 @@ public sealed partial class MainWindow
     {
         var stack = new StackPanel { Spacing = 10 };
         foreach (var child in children) stack.Children.Add(child);
-        return new Border { CornerRadius = new CornerRadius(22), Padding = new Thickness(18), Child = stack,
-            Background = ChronaPalette.Brush(DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF202131u : 0xFFFFFFFFu) };
+        bool dark = DashboardRoot.ActualTheme == ElementTheme.Dark;
+        return new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(18), Child = stack,
+            BorderThickness = new Thickness(1), BorderBrush = ChronaPalette.Brush(dark ? 0xFF38383Au : 0xFFE5E5EAu),
+            Background = ChronaPalette.Brush(dark ? 0xFF2C2C2Eu : 0xFFFFFFFFu) };
     }
 
-    private static TextBlock Heading(string text) => new() { Text = text, FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+    private static TextBlock Heading(string text) => new() { Text = text, FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
     private static TextBlock Note(string text = "") => new() { Text = text, FontSize = 13, Opacity = .75, TextWrapping = TextWrapping.Wrap };
-    private static Button Soft(string text) => new() { Content = text, CornerRadius = new CornerRadius(12) };
+    private static Button Soft(string text) => new() { Content = text, CornerRadius = new CornerRadius(8) };
 
     private async Task<bool> RenameAppAsync(string process, string current)
     {
@@ -52,7 +54,6 @@ public sealed partial class MainWindow
             await ShowDialogAsync("Rename failed", "Chrona couldn't save the new name.");
             return false;
         }
-        _distributionKey = null;
         await ReloadUsageAsync();
         return true;
     }
@@ -61,7 +62,6 @@ public sealed partial class MainWindow
     {
         _viewModel.Records.Clear();
         _viewModel.RankedApps.Clear();
-        _distributionKey = null;
         await LoadSelectedUsageAsync(_viewModel.SelectedDate, _viewModel.SelectedEndDate);
     }
 
@@ -122,9 +122,9 @@ public sealed partial class MainWindow
 
         var panel = new StackPanel
         {
-            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = PageWidth, Children =
+            Spacing = 14, Margin = new Thickness(20, 0, 24, 24), MaxWidth = 1100, Children =
             {
-                new TextBlock { Text = "Apps & data", FontSize = 34, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                new TextBlock { Text = "Apps & data", FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
                 TwoColumns(
                     new StackPanel { Spacing = 14, Children = {
                         PageCard(Heading("Stored on this PC"), total, Note("History folder"), folder,

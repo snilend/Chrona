@@ -11,7 +11,7 @@ internal sealed record ChartBar(string Axis, string Name, double Hours);
 // as many axis labels are written as there is room for.
 public sealed class BarChart : Grid
 {
-    private const double PlotHeight = 110;
+    private const double PlotHeight = 104;
     private string _key = "";
     internal event Action<int>? Selected;
 
@@ -25,29 +25,35 @@ public sealed class BarChart : Grid
 
         RowSpacing = 4;
         ColumnSpacing = bars.Count > 60 ? 0 : bars.Count > 31 ? 1 : 3;
-        for (int i = 0; i < 3; i++) RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (int i = 0; i < 2; i++) RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         foreach (var _ in bars) ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
 
         double highest = bars.Max(b => b.Hours);
-        var peak = new TextBlock { FontSize = 11, Opacity = .65, HorizontalAlignment = HorizontalAlignment.Right,
-            Text = highest > 0 ? "Peak " + Duration(highest) : "No activity" };
-        SetColumnSpan(peak, bars.Count);
-        Children.Add(peak);
+        double ceiling = Ceiling(highest);
+
+        // Gridlines at the top, middle and bottom of the scale.
+        var hairline = ChronaPalette.Brush(0x33888888);
+        foreach (var (at, label) in new[] { (VerticalAlignment.Top, Duration(ceiling)), (VerticalAlignment.Center, Duration(ceiling / 2)), (VerticalAlignment.Bottom, "") })
+        {
+            var line = new Border { Height = 1, Background = hairline, VerticalAlignment = at };
+            SetColumnSpan(line, bars.Count);
+            Children.Add(line);
+            var scale = new TextBlock { Text = highest > 0 ? label : "", FontSize = 10, Opacity = .6, VerticalAlignment = at, HorizontalAlignment = HorizontalAlignment.Right };
+            SetColumn(scale, bars.Count);
+            Children.Add(scale);
+        }
 
         var fill = ChronaPalette.Brush(color);
-        var empty = ChronaPalette.Brush(0x33888899);
         for (int i = 0; i < bars.Count; i++)
         {
             var bar = bars[i];
-            double share = highest > 0 ? bar.Hours / highest : 0;
+            double share = highest > 0 ? bar.Hours / ceiling : 0;
             var column = new Grid();
             column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1 - share, GridUnitType.Star) });
             column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(share, GridUnitType.Star) });
-            var body = new Border { Background = fill, CornerRadius = new CornerRadius(4), MaxWidth = 34 };
+            var body = new Border { Background = fill, CornerRadius = new CornerRadius(3, 3, 0, 0), MaxWidth = 22 };
             SetRow(body, 1);
-            var stub = new Border { Background = empty, Height = 3, CornerRadius = new CornerRadius(1.5), MaxWidth = 34, VerticalAlignment = VerticalAlignment.Bottom };
-            SetRowSpan(stub, 2);
-            column.Children.Add(stub);
             column.Children.Add(body);
 
             string description = $"{bar.Name}, {Duration(bar.Hours)}";
@@ -59,7 +65,7 @@ public sealed class BarChart : Grid
             ToolTipService.SetToolTip(button, description);
             int index = i;
             button.Click += (_, _) => Selected?.Invoke(index);
-            SetRow(button, 1); SetColumn(button, i);
+            SetColumn(button, i);
             Children.Add(button);
         }
 
@@ -67,9 +73,18 @@ public sealed class BarChart : Grid
         for (int i = 0; i < bars.Count; i += step)
         {
             var label = new TextBlock { Text = bars[i].Axis, FontSize = 11, Opacity = .65, TextTrimming = TextTrimming.CharacterEllipsis };
-            SetRow(label, 2); SetColumn(label, i); SetColumnSpan(label, Math.Min(step, bars.Count - i));
+            SetRow(label, 1); SetColumn(label, i); SetColumnSpan(label, Math.Min(step, bars.Count - i));
             Children.Add(label);
         }
+    }
+
+    // The next round number of minutes or hours above the longest bar.
+    private static double Ceiling(double hours)
+    {
+        double minutes = hours * 60;
+        foreach (int step in new[] { 1, 2, 4, 10, 20, 30, 60, 120, 240, 360, 480, 720, 960, 1200, 1440 })
+            if (minutes <= step + 0.001) return step / 60.0;
+        return Math.Ceiling(hours / 24) * 24;
     }
 
     private static string Duration(double hours) =>

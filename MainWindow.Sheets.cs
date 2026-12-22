@@ -22,7 +22,7 @@ public sealed partial class MainWindow
         var completion = result ?? new TaskCompletionSource<bool>();
         _sheetResult = completion;
         var previous = FocusManager.GetFocusedElement(DashboardRoot.XamlRoot) as Control;
-        var close = new Button { Content = closeText, CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 10, 16, 10) };
+        var close = new Button { Content = closeText, CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 10, 16, 10) };
         close.Click += (_, _) => completion.TrySetResult(false);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { close } };
         if (primary != null)
@@ -30,15 +30,15 @@ public sealed partial class MainWindow
             actions.Children.Add(primary);
             primary.Click += (_, _) => completion.TrySetResult(true);
         }
-        var surface = new Grid { Padding = new Thickness(22), RowSpacing = 14, CornerRadius = new CornerRadius(26),
+        var surface = new Grid { Padding = new Thickness(22), RowSpacing = 14, CornerRadius = new CornerRadius(14),
             MaxWidth = 520, MaxHeight = Math.Max(200, DashboardRoot.ActualHeight - 48),
             Margin = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Background = ChronaPalette.Brush(DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF25283Bu : 0xFFF8F6FFu),
+            Background = ChronaPalette.Brush(DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF2C2C2Eu : 0xFFFFFFFFu),
             TabFocusNavigation = KeyboardNavigationMode.Cycle, KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden };
         surface.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         surface.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         surface.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var header = new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        var header = new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
         var scroll = new ScrollViewer { Content = content, HorizontalScrollMode = ScrollMode.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         surface.Children.Add(header);
@@ -66,8 +66,8 @@ public sealed partial class MainWindow
         }
     }
 
-    private Button SheetPrimary(string caption) => new() { Content = caption, Background = ChronaPalette.Brush(0xFF7460EB),
-        Foreground = new SolidColorBrush(Colors.White), CornerRadius = new CornerRadius(14), Padding = new Thickness(16,10,16,10) };
+    private Button SheetPrimary(string caption) => new() { Content = caption, Background = ChronaPalette.Brush(ChronaPalette.Accent(false)),
+        Foreground = new SolidColorBrush(Colors.White), CornerRadius = new CornerRadius(8), Padding = new Thickness(16,10,16,10) };
 
     // A keyboard-accessible button opening a searchable list inside the Chrona window.
     private sealed class InAppChoice
@@ -84,7 +84,7 @@ public sealed partial class MainWindow
         internal InAppChoice(MainWindow owner, string label, string[]? items = null, int selected = -1, bool search = false)
         {
             _owner = owner; _label = label; _search = search;
-            View = new Button { CornerRadius = new CornerRadius(14), Padding = new Thickness(13,9,13,9),
+            View = new Button { CornerRadius = new CornerRadius(8), Padding = new Thickness(13,9,13,9),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             AutomationProperties.SetName(View, label);
             View.Click += async (_, _) => await Choose();
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
                     int index = i;
                     var option = new Button { Content = _items[i], HorizontalAlignment = HorizontalAlignment.Stretch,
                         HorizontalContentAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(12), Padding = new Thickness(12) };
-                    if (i == _index) { option.Background = ChronaPalette.Brush(0xFF7460EB); option.Foreground = new SolidColorBrush(Colors.White); }
+                    if (i == _index) { option.Background = ChronaPalette.Brush(ChronaPalette.Accent(false)); option.Foreground = new SolidColorBrush(Colors.White); }
                     option.Click += (_, _) => { chosen = index; result.TrySetResult(true); };
                     list.Children.Add(option);
                 }

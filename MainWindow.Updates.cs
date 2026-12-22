@@ -75,9 +75,9 @@ public sealed partial class MainWindow
 
         var panel = new StackPanel
         {
-            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = 720, Children =
+            Spacing = 14, Margin = new Thickness(20, 0, 24, 24), MaxWidth = 720, Children =
             {
-                new TextBlock { Text = "Updates", FontSize = 34, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                new TextBlock { Text = "Updates", FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
                 PageCard(Heading($"Version {UpdateChecker.CurrentVersion}"), status, check, install, progress, page)
             }
         };

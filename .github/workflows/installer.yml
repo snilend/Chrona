@@ -263,7 +263,24 @@ jobs:
             $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
             Start-Sleep -Milliseconds 700
           }
-          Invoke-Id UsageSegment0
+          # Click the app's row, as a person would.
+          function Click-Text([string]$name) {
+            $match=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
+            $textType=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty),([Windows.Automation.ControlType]::Text)
+            $both=[Windows.Automation.AndCondition]::new([Windows.Automation.Condition[]]@($match,$textType))
+            $found=$null
+            for ($i=0; $i -lt 20 -and !$found; $i++) {
+              $found=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$both)
+              if (!$found) { Start-Sleep -Milliseconds 500 }
+            }
+            if (!$found) { throw "Missing row: $name" }
+            $box=$found.Current.BoundingRectangle
+            [DesktopPreview]::SetCursorPos([int]($box.X+$box.Width/2),[int]($box.Y+$box.Height/2)) | Out-Null
+            [DesktopPreview]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+            [DesktopPreview]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+          }
+          Save-Preview Filled
+          Click-Text 'Visual Studio Code'
           Start-Sleep 2
           Invoke-Button 'Application: Visual Studio Code'
           Save-Preview Applications
@@ -273,7 +290,7 @@ jobs:
           Invoke-Id ActivityMetric0
           Invoke-Id ActivityMetric2
           Save-Preview ActivityZoom
-          Write-Host 'Usage segment opens app details and metric cards change the graph'
+          Write-Host 'An app row opens its details and metric cards change the graph'
           Save-Preview Activity
           function Find-Named([string]$name) {
             $match=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
@@ -306,6 +323,19 @@ jobs:
           if ($LASTEXITCODE) { throw 'Rename or deletion did not persist' }
           Press 'Overview'
           Save-Preview Overview
+          Press 'Updates'
+          Save-Preview Updates
+          # The same screen with the dark Windows theme.
+          Stop-Process -Id $p.Id -Force
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' AppsUseLightTheme 0 -Type DWord
+          $p=Start-Process $exe -PassThru
+          Start-Sleep 7
+          $p.Refresh()
+          $win=$p.MainWindowHandle
+          if (!$win) {throw 'No application window in the dark theme'}
+          [DesktopPreview]::SetWindowPos($win,[IntPtr](-1),10,10,$w,$h,64)
+          [DesktopPreview]::SetForegroundWindow($win)
+          Save-Preview Dark
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

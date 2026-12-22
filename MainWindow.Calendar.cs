@@ -76,7 +76,7 @@ public sealed partial class MainWindow
                     bool endpoint = date == start || date == end;
                     if (endpoint || (end.HasValue && date > start && date < end.Value))
                     {
-                        button.Background = ChronaPalette.Brush(endpoint ? 0xFF7460EB : 0xFF57519D);
+                        button.Background = ChronaPalette.Brush(endpoint ? 0xFF007AFFu : 0xFF409CFFu);
                         button.Foreground = new SolidColorBrush(Colors.White);
                     }
                     button.Click += (_, _) =>

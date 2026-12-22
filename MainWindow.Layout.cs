@@ -7,7 +7,6 @@ namespace ScreenTimeTracker;
 public sealed partial class MainWindow
 {
     private const double TwoColumnWidth = 820;
-    private const double PageWidth = 1280;
 
     private static void Arrange(Grid host, FrameworkElement left, FrameworkElement right, double width)
     {
@@ -34,15 +33,12 @@ public sealed partial class MainWindow
         return host;
     }
 
-    private void CardLayout_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        Arrange(CardLayout, LeftColumn, RightColumn, e.NewSize.Width);
-
     // The app's icon, or a glyph while there is none. Idle time has its own.
     private Grid AppIconElement(string process, double size)
     {
         var record = new Models.AppUsageRecord { ProcessName = process };
-        var host = new Grid { Width = size, Height = size, CornerRadius = new CornerRadius(size / 3.5),
-            Background = Helpers.ChronaPalette.Brush(0x557761DC), VerticalAlignment = VerticalAlignment.Center };
+        var host = new Grid { Width = size, Height = size, CornerRadius = new CornerRadius(size / 4),
+            Background = Helpers.ChronaPalette.Brush(0x33888888), VerticalAlignment = VerticalAlignment.Center };
         var placeholder = new FontIcon { Glyph = record.PlaceholderGlyph, FontSize = size * .45 };
         var image = new Image { Width = size * .7, Height = size * .7 };
         host.Children.Add(placeholder);

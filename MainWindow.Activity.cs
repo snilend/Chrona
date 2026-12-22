@@ -25,17 +25,8 @@ public sealed partial class MainWindow
         };
     }
 
-    private static Grid MetricRow(string caption, TextBlock value)
-    {
-        var row = new Grid { ColumnSpacing = 12 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(new TextBlock { Text = caption, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-        Grid.SetColumn(value, 1);
-        row.Children.Add(value);
-        return row;
-    }
+    private static StackPanel MetricStack(string caption, TextBlock value) => new() { Spacing = 2, Children =
+        { new TextBlock { Text = caption, FontSize = 12, Opacity = .65 }, value } };
 
     private static async Task ResolveIdentityIconAsync(AppUsageRecord record, Image target, FontIcon fallback)
     {
@@ -66,12 +57,12 @@ public sealed partial class MainWindow
         {
             if (button == selected)
             {
-                button.Background = ChronaPalette.Brush(0xFF7460EB);
-                button.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
+                button.Background = ChronaPalette.Brush(DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF3A3A3Cu : 0xFFE9E9ECu);
+                button.Foreground = ChronaPalette.Brush(ChronaPalette.Accent(DashboardRoot.ActualTheme == ElementTheme.Dark));
             }
             else
             {
-                button.ClearValue(Control.BackgroundProperty);
+                button.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
                 button.ClearValue(Control.ForegroundProperty);
             }
         }
@@ -121,22 +112,28 @@ public sealed partial class MainWindow
         var app = new InAppChoice(this, "Application", search: true);
         var metric = new InAppChoice(this, "Timeline metric", ["Runtime", "Foreground", "Non-idle"], 2);
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 16 };
-        var metricCards = new StackPanel { Spacing = 8 };
+        var metricCards = new Grid { ColumnSpacing = 10 };
         var metricValues = new TextBlock[3];
-        uint[] colors = [0xFF7057D0, 0xFF087F8B, 0xFFC04976];
+        var metricTiles = new Button[3];
+        bool dark = DashboardRoot.ActualTheme == ElementTheme.Dark;
+        uint accent = ChronaPalette.Accent(dark);
+        uint surface = dark ? 0xFF2C2C2Eu : 0xFFFFFFFFu;
+        var hairline = ChronaPalette.Brush(dark ? 0xFF38383Au : 0xFFE5E5EAu);
         string[] captions = ["Runtime", "Foreground", "Non-idle"];
         for (int i = 0; i < 3; i++)
         {
-            var value = new TextBlock { Text = "–", FontSize = 24, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), TextWrapping = TextWrapping.Wrap };
+            var value = new TextBlock { Text = "–", FontSize = 24, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
             metricValues[i] = value;
-            var tile = new Button { Background = ChronaPalette.Brush(colors[i]), Padding = new Thickness(16, 8, 16, 8), CornerRadius = new CornerRadius(16),
-                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, BorderThickness = new Thickness(0),
-                Content = MetricRow(captions[i], value) };
+            var tile = new Button { Background = ChronaPalette.Brush(surface), Padding = new Thickness(16, 10, 16, 10), CornerRadius = new CornerRadius(14),
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(1.5),
+                BorderBrush = hairline, Content = MetricStack(captions[i], value) };
             int pick = i;
             tile.Click += (_, _) => metric.SelectedIndex = pick;
-            AttachMotion(tile, 1.025, .97);
             AutomationProperties.SetName(tile, $"Show {captions[i]} graph");
             AutomationProperties.SetAutomationId(tile, $"ActivityMetric{i}");
+            metricTiles[i] = tile;
+            metricCards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(tile, i);
             metricCards.Children.Add(tile);
         }
         var graph = new BarChart();
@@ -168,33 +165,38 @@ public sealed partial class MainWindow
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { export, delete, exit } }
             }
         };
-        var heading = new TextBlock { Text = "Activity explorer", FontSize = 34, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-        var intro = new TextBlock { Text = "Understand when and how you use each app.", Opacity = 0.7, TextWrapping = TextWrapping.Wrap };
+        var heading = new TextBlock { Text = "Activity", FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
         var graphPanel = new StackPanel { Spacing = 10, Padding = new Thickness(16), Children =
             {
-                new TextBlock { Text = "Activity timeline", FontSize = 23, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                new TextBlock { Text = "Activity timeline", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric.View } },
                 graph, detail
             } };
         var intervalsPanel = new StackPanel { Padding = new Thickness(16), Spacing = 10, Children =
             {
-                new TextBlock { Text = "Recorded intervals", FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                new TextBlock { Text = "Recorded intervals", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
                 timeline
             } };
-        var surface = DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF202131u : 0xFFFFFFFFu;
-        var graphCard = new Border { CornerRadius = new CornerRadius(22), Background = ChronaPalette.Brush(surface), Child = graphPanel };
-        var intervalCard = new Border { CornerRadius = new CornerRadius(22), Background = ChronaPalette.Brush(surface), Child = intervalsPanel };
+        Border Card(UIElement child) => new() { CornerRadius = new CornerRadius(14), Background = ChronaPalette.Brush(surface),
+            BorderBrush = hairline, BorderThickness = new Thickness(1), Child = child };
+        var graphCard = Card(graphPanel);
+        var intervalCard = Card(intervalsPanel);
         var rename = Soft("Rename app");
         rename.IsEnabled = false;
-        var identityColumn = new StackPanel { Spacing = 10, Children = { app.View, rename, metricCards, summary } };
-        var timeColumn = new StackPanel { Spacing = 14, Children = { graphCard, intervalCard } };
+        rename.VerticalAlignment = VerticalAlignment.Center;
+        var identity = new Grid { ColumnSpacing = 10 };
+        identity.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        identity.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(rename, 1);
+        identity.Children.Add(app.View);
+        identity.Children.Add(rename);
         var panel = new StackPanel
         {
-            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = PageWidth, Children =
+            Spacing = 14, Margin = new Thickness(20, 0, 24, 24), MaxWidth = 1100, Children =
             {
-                heading, intro,
+                heading,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period.View, date } },
-                TwoColumns(identityColumn, timeColumn),
+                identity, metricCards, summary, graphCard, intervalCard,
                 new TextBlock { Text = "Runtime includes background processes. Non-idle counts foreground time within five minutes of input.", FontSize = 12, TextWrapping = TextWrapping.Wrap },
                 new Expander { Header = "Privacy & data", Content = privacy, HorizontalAlignment = HorizontalAlignment.Stretch },
                 status
@@ -205,28 +207,24 @@ public sealed partial class MainWindow
         bool changing = false, remove = false;
         string from = "", to = "";
         List<ActivityRow> totals = [], hourly = [];
-        app.View.MinHeight = 96;
-        app.View.Padding = new Thickness(16);
-        app.View.CornerRadius = new CornerRadius(22);
-        var identityGradient = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 1) };
-        bool dark = DashboardRoot.ActualTheme == ElementTheme.Dark;
-        identityGradient.GradientStops.Add(new GradientStop { Offset = 0, Color = ChronaPalette.Brush(dark ? 0xFF373358u : 0xFFEDE8FFu).Color });
-        identityGradient.GradientStops.Add(new GradientStop { Offset = 1, Color = ChronaPalette.Brush(dark ? 0xFF253B4Cu : 0xFFE2F4F6u).Color });
-        app.View.Background = identityGradient;
+        app.View.Padding = new Thickness(14);
+        app.View.CornerRadius = new CornerRadius(14);
+        app.View.Background = ChronaPalette.Brush(surface);
+        app.View.BorderBrush = hairline;
         app.CreateSelectedContent = index =>
         {
-            var icon = index >= 0 && index < totals.Count ? AppIconElement(totals[index].App, 64)
-                : new Grid { Width = 64, Height = 64, CornerRadius = new CornerRadius(18), Background = ChronaPalette.Brush(0x557761DC) };
+            var icon = index >= 0 && index < totals.Count ? AppIconElement(totals[index].App, 44)
+                : new Grid { Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Background = ChronaPalette.Brush(0x33888888) };
             var labels = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center, Children = {
-                new TextBlock { Text = index >= 0 ? app.SelectedLabel : "Choose an application", FontSize = 23,
+                new TextBlock { Text = index >= 0 ? app.SelectedLabel : "Choose an application", FontSize = 17,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis },
                 new TextBlock { Text = index >= 0 ? "App details · Change app" : "Select an app to explore its activity", FontSize = 12, Opacity = .7, TextTrimming = TextTrimming.CharacterEllipsis }
             }};
-            var identity = new Grid { ColumnSpacing = 14 };
-            identity.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            identity.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            identity.Children.Add(icon); Grid.SetColumn(labels, 1); identity.Children.Add(labels);
-            return identity;
+            var chosen = new Grid { ColumnSpacing = 14 };
+            chosen.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            chosen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            chosen.Children.Add(icon); Grid.SetColumn(labels, 1); chosen.Children.Add(labels);
+            return chosen;
         };
 
         Band[] allBands = [];
@@ -237,6 +235,7 @@ public sealed partial class MainWindow
             if (m < 0) return;
             bool hasApp = app.SelectedIndex >= 0 && app.SelectedIndex < totals.Count;
             rename.IsEnabled = hasApp;
+            for (int i = 0; i < 3; i++) metricTiles[i].BorderBrush = i == m ? ChronaPalette.Brush(accent) : hairline;
             var row = hasApp ? totals[app.SelectedIndex] : default;
             metricValues[0].Text = hasApp ? ElapsedLabel(row.Runtime) : "—";
             metricValues[1].Text = hasApp ? ElapsedLabel(row.Foreground) : "—";
@@ -253,13 +252,13 @@ public sealed partial class MainWindow
                 (g.Key, Values: new[] { g.Sum(r => r.Runtime), g.Sum(r => r.Foreground), g.Sum(r => r.Active) })).ToArray();
             long peak = Math.Max(1L, points.Select(p => p.Values[m]).DefaultIfEmpty().Max());
             var bands = points.Select(p => new Band(p.Key, ElapsedLabel(p.Values[m]),
-                100d * p.Values[m] / peak, $"{p.Key}   ·   Runtime {ElapsedLabel(p.Values[0])}   ·   Foreground {ElapsedLabel(p.Values[1])}   ·   Non-idle {ElapsedLabel(p.Values[2])}", ChronaPalette.Brush(colors[m]))).ToArray();
+                100d * p.Values[m] / peak, $"{p.Key}   ·   Runtime {ElapsedLabel(p.Values[0])}   ·   Foreground {ElapsedLabel(p.Values[1])}   ·   Non-idle {ElapsedLabel(p.Values[2])}", ChronaPalette.Brush(accent))).ToArray();
             allBands = bands;
             // Only intervals with something recorded are worth a row.
             var recorded = bands.Where((_, i) => points[i].Values[0] > 0).ToArray();
             timeline.ItemsSource = recorded;
             intervalCard.Visibility = recorded.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            graph.Show(points.Select((p, i) => new ChartBar(p.Key, p.Key, p.Values[m] / 3600000d)).ToArray(), colors[m]);
+            graph.Show(points.Select((p, i) => new ChartBar(p.Key, p.Key, p.Values[m] / 3600000d)).ToArray(), accent);
             detail.Text = hasApp && hourly.Count > 0 ? "Select a bar or hour to compare metrics." : "No recorded intervals for this app and period.";
         }
 
