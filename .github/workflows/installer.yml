@@ -76,6 +76,9 @@ jobs:
           - previous: v1.8.0-preview.8
             hash: '308b2dbb3d8bff859095539551135ec75e4bd9177640b8faa6556f776e927ffb'
             history: Programs\Chrona\Data
+          - previous: v1.8.0-preview.9
+            hash: '05a9f90746b901a22dce1012c34af883c044e8726c713d5b3c19552f8d869162'
+            history: Programs\Chrona\Data
     env:
       PREVIOUS_HISTORY: ${{ matrix.history }}
     steps:
@@ -125,7 +128,7 @@ jobs:
           if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
           if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
           $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
-          if ($version -ne "1.8.0-preview.9") { throw "Unexpected installed version: $version" }
+          if ($version -ne "1.8.0-preview.10") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
