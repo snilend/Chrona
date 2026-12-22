@@ -30,7 +30,7 @@ Chrona checks existing ledgers for corruption at startup. Periodic maintenance u
 
 Storage keys and report lookups use the Gregorian recording day regardless of the Windows calendar. Chrona does not rewrite older day keys. A visit previously saved under a different calendar key may still not appear on its recording day.
 
-The database path in code is `%LOCALAPPDATA%\AdvancedScreeny\screentime.db`. Windows can redirect that path for packaged installs.
+[AppStorage](../Services/AppStorage.cs) picks the data folder: `Data` beside the executable, or `%LOCALAPPDATA%\AdvancedScreeny` when the app folder is read-only, as in a packaged install. The chosen folder is recorded in `%LOCALAPPDATA%\AdvancedScreeny\storage.json`, which also holds a pending move. A move runs at the next start, before the database opens: it copies with SQLite's backup API, checks integrity, updates the pointer and only then removes the originals. A folder that already holds a `screentime.db` is never overwritten. Custom app names live in `app-names.json` beside the database, so the schema is unchanged. The single-instance lock and diagnostic log stay in local app data.
 
 ## Dashboard
 

@@ -29,6 +29,18 @@ public sealed partial class MainWindow
         };
     }
 
+    private static Grid MetricRow(string caption, TextBlock value)
+    {
+        var row = new Grid { ColumnSpacing = 12 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.Children.Add(new TextBlock { Text = caption, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        Grid.SetColumn(value, 1);
+        row.Children.Add(value);
+        return row;
+    }
+
     private static async Task ResolveIdentityIconAsync(string process, Image target, FontIcon fallback)
     {
         try
@@ -39,9 +51,63 @@ public sealed partial class MainWindow
         catch (Exception ex) { App.LogException("Loading activity app icon failed", ex); }
     }
 
+    private Button? _openPage;
+    private Action? _nextPage;
+
+    private void SwitchPage(Action open)
+    {
+        _nextPage = open;
+        _activityClosed?.TrySetResult();
+    }
+
+    private void SelectNav(Button selected)
+    {
+        foreach (var button in new[] { OverviewNav, ActivityNav, DataNav, UpdatesNav })
+        {
+            if (button == selected)
+            {
+                button.Background = ChronaPalette.Brush(0xFF7460EB);
+                button.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
+            }
+            else
+            {
+                button.ClearValue(Control.BackgroundProperty);
+                button.ClearValue(Control.ForegroundProperty);
+            }
+        }
+    }
+
+    private void ShowPage(Button nav, StackPanel panel)
+    {
+        _openPage = nav;
+        ActivityPage.Children.Clear();
+        ActivityPage.Children.Add(new ScrollViewer { Content = new Grid { Children = { panel } }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch });
+        ActivityPage.Visibility = Visibility.Visible;
+        // Keep keyboard focus off the dashboard hidden underneath.
+        HistoryDashboard.IsEnabled = false;
+        SelectNav(nav);
+        AnimateEntrance(panel);
+    }
+
+    private void ClosePage()
+    {
+        _openPage = null;
+        _activityClosed = null;
+        ActivityPage.Visibility = Visibility.Collapsed;
+        ActivityPage.Children.Clear();
+        HistoryDashboard.IsEnabled = true;
+        SelectNav(OverviewNav);
+        var next = _nextPage;
+        _nextPage = null;
+        if (_disposed) return;
+        if (next != null) next();
+        else AnimateEntrance(OverviewContent);
+    }
+
     private async void Activity_Click(object sender, RoutedEventArgs args)
     {
-        if (_disposed || _resetInProgress || _activityClosed != null) return;
+        if (_disposed || _resetInProgress || _openPage == ActivityNav) return;
+        if (_activityClosed != null) { SwitchPage(() => Activity_Click(sender, args)); return; }
         var closed = new TaskCompletionSource();
         _activityClosed = closed;
         string? preferred = _preferredApp;
@@ -55,24 +121,22 @@ public sealed partial class MainWindow
         var app = new InAppChoice(this, "Application", search: true);
         var metric = new InAppChoice(this, "Timeline metric", ["Runtime", "Foreground", "Non-idle"], 2);
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 16 };
-        var metricCards = new Grid { ColumnSpacing = 12 };
+        var metricCards = new StackPanel { Spacing = 8 };
         var metricValues = new TextBlock[3];
         uint[] colors = [0xFF7057D0, 0xFF087F8B, 0xFFC04976];
         string[] captions = ["Runtime", "Foreground", "Non-idle"];
         for (int i = 0; i < 3; i++)
         {
-            metricCards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var value = new TextBlock { Text = "–", FontSize = 26, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), TextWrapping = TextWrapping.Wrap };
+            var value = new TextBlock { Text = "–", FontSize = 24, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), TextWrapping = TextWrapping.Wrap };
             metricValues[i] = value;
-            var tile = new Button { Background = ChronaPalette.Brush(colors[i]), Padding = new Thickness(16), CornerRadius = new CornerRadius(19),
+            var tile = new Button { Background = ChronaPalette.Brush(colors[i]), Padding = new Thickness(16, 8, 16, 8), CornerRadius = new CornerRadius(16),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, BorderThickness = new Thickness(0),
-                Content = new StackPanel { Spacing = 7, Children = { new TextBlock { Text = captions[i], Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold }, value } } };
+                Content = MetricRow(captions[i], value) };
             int pick = i;
             tile.Click += (_, _) => metric.SelectedIndex = pick;
             AttachMotion(tile, 1.025, .97);
             AutomationProperties.SetName(tile, $"Show {captions[i]} graph");
             AutomationProperties.SetAutomationId(tile, $"ActivityMetric{i}");
-            Grid.SetColumn(tile, i);
             metricCards.Children.Add(tile);
         }
         var graph = new LiveChartsCore.SkiaSharpView.WinUI.CartesianChart { Height = 300, AnimationsSpeed = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled ? TimeSpan.FromMilliseconds(350) : TimeSpan.Zero };
@@ -119,45 +183,25 @@ public sealed partial class MainWindow
                 new TextBlock { Text = "Recorded intervals", FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
                 timeline
             } };
-        var split = new Grid { ColumnSpacing = 14, RowSpacing = 14 };
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
-        split.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        split.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var surface = DashboardRoot.ActualTheme == ElementTheme.Dark ? 0xFF202131u : 0xFFFFFFFFu;
         var graphCard = new Border { CornerRadius = new CornerRadius(22), Background = ChronaPalette.Brush(surface), Child = graphPanel };
         var intervalCard = new Border { CornerRadius = new CornerRadius(22), Background = ChronaPalette.Brush(surface), Child = intervalsPanel };
-        split.Children.Add(graphCard);
-        split.Children.Add(intervalCard); Grid.SetRow(intervalCard, 1);
-        split.SizeChanged += (_, e) =>
-        {
-            bool wide = e.NewSize.Width >= 880;
-            split.ColumnDefinitions[0].Width = new GridLength(wide ? 1.4 : 1, GridUnitType.Star);
-            split.ColumnDefinitions[1].Width = new GridLength(wide ? 1 : 0, GridUnitType.Star);
-            Grid.SetRow(intervalCard, wide ? 0 : 1); Grid.SetColumn(intervalCard, wide ? 1 : 0);
-            graph.Height = Math.Clamp(DashboardRoot.ActualHeight * .36, 240, 420);
-            timeline.MaxHeight = graph.Height + 65;
-        };
+        graph.Height = Math.Clamp(DashboardRoot.ActualHeight * .32, 240, 360);
+        var rename = Soft("Rename app");
+        rename.IsEnabled = false;
         var panel = new StackPanel
         {
-            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), Children =
+            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = 720, Children =
             {
                 heading, intro,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period.View, date } },
-                app.View, metricCards, summary, split,
+                app.View, rename, metricCards, summary, graphCard, intervalCard,
                 new TextBlock { Text = "Runtime includes background processes. Non-idle counts foreground time within five minutes of input.", FontSize = 12, TextWrapping = TextWrapping.Wrap },
                 new Expander { Header = "Privacy & data", Content = privacy, HorizontalAlignment = HorizontalAlignment.Stretch },
                 status
             }
         };
-        ActivityPage.Children.Clear();
-        ActivityPage.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch });
-        ActivityPage.Visibility = Visibility.Visible;
-                OverviewNav.ClearValue(Control.BackgroundProperty);
-        OverviewNav.ClearValue(Control.ForegroundProperty);
-        ActivityNav.Background = ChronaPalette.Brush(0xFF7460EB);
-        ActivityNav.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
-        AnimateEntrance(panel);
+        ShowPage(ActivityNav, panel);
         int version = 0;
         bool changing = false, remove = false;
         string from = "", to = "";
@@ -194,6 +238,7 @@ public sealed partial class MainWindow
             int m = metric.SelectedIndex;
             if (m < 0) return;
             bool hasApp = app.SelectedIndex >= 0 && app.SelectedIndex < totals.Count;
+            rename.IsEnabled = hasApp;
             var row = hasApp ? totals[app.SelectedIndex] : default;
             metricValues[0].Text = hasApp ? ElapsedLabel(row.Runtime) : "—";
             metricValues[1].Text = hasApp ? ElapsedLabel(row.Foreground) : "—";
@@ -268,7 +313,7 @@ public sealed partial class MainWindow
                     to = end;
                     totals = records;
                     changing = true;
-                    app.ItemsSource = totals.Select(r => names.TryGetValue(r.App, out var label) ? label : r.App).ToArray();
+                    app.ItemsSource = totals.Select(r => AppNames.Get(r.App) ?? names.GetValueOrDefault(r.App) ?? r.App).ToArray();
                     app.SelectedIndex = totals.Count == 0 ? -1 : Math.Max(0, totals.FindIndex(r => string.Equals(r.App, previous, StringComparison.OrdinalIgnoreCase)));
                     preferred = null;
                     changing = false;
@@ -293,6 +338,11 @@ public sealed partial class MainWindow
             }
         }
 
+        rename.Click += async (_, _) =>
+        {
+            if (app.SelectedIndex < 0 || app.SelectedIndex >= totals.Count) return;
+            if (await RenameAppAsync(totals[app.SelectedIndex].App, app.SelectedLabel)) await Load(true);
+        };
         timeline.SelectionChanged += (_, _) => { if (timeline.SelectedItem is Band band) detail.Text = band.Detail; };
         period.SelectionChanged += async (_, _) => await Load(true);
         date.Click += async (_, _) =>
@@ -380,14 +430,7 @@ public sealed partial class MainWindow
         finally
         {
             ++version;
-            _activityClosed = null;
-            ActivityPage.Visibility = Visibility.Collapsed;
-            ActivityPage.Children.Clear();
-            ActivityNav.ClearValue(Control.BackgroundProperty);
-            ActivityNav.ClearValue(Control.ForegroundProperty);
-            OverviewNav.Background = ChronaPalette.Brush(0xFF7460EB);
-            OverviewNav.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
-                        AnimateEntrance(OverviewContent);
+            ClosePage();
         }
     }
 }

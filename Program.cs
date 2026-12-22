@@ -58,6 +58,9 @@ internal static class Program
                     : ReportLaunchFailure("Chrona launch failed: activation owner lookup failed.", reportToUser);
             }
 
+            // Only the profile owner may move or open history.
+            AppNames.Load(AppStorage.Current.Folder);
+
             using var user = WindowsIdentity.GetCurrent();
             var security = new PipeSecurity();
             security.SetOwner(user.Owner!);

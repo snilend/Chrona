@@ -23,7 +23,7 @@ public class AppUsageRecord : INotifyPropertyChanged
     public IntPtr WindowHandle { get; set; }
     public bool IsFocused { get; set; }
     public string ApplicationName { get; set; } = string.Empty;
-    public string DisplayName => ApplicationProcessingHelper.FriendlyName(ApplicationName, null) ?? ProcessName;
+    public string DisplayName => Services.AppNames.Get(ProcessName) ?? ApplicationProcessingHelper.FriendlyName(ApplicationName, null) ?? ProcessName;
     public DateTime Date { get; set; }
     public DateTime? LastUpdated { get; set; }
     internal UsageSlice? FinalizedForReport { get; set; }

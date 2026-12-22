@@ -90,7 +90,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
         _hWnd = WindowNative.GetWindowHandle(this);
 
-        _databaseService = new DatabaseService();
+        _databaseService = new DatabaseService(AppStorage.Current.DatabasePath);
         _sliceWriter = new UsageSliceWriter(_databaseService, ReportPersistenceHealth);
         if (!_databaseService.IsDatabaseInitialized())
         {
@@ -227,7 +227,9 @@ public sealed partial class MainWindow : Window, IDisposable
             }
 
             var scale = Content?.XamlRoot?.RasterizationScale ?? 1.0;
-            AppWindow.Resize(new SizeInt32 { Width = (int)(1000 * scale), Height = (int)(600 * scale) });
+            var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+            AppWindow.Resize(new SizeInt32 { Width = Math.Min(work.Width, (int)(780 * scale)),
+                Height = Math.Min(work.Height, (int)(900 * scale)) });
         }
         catch (Exception ex)
         {
@@ -501,6 +503,11 @@ public sealed partial class MainWindow : Window, IDisposable
                 _exitCommitted = true;
                 _onExitCommitted?.Invoke();
                 Dispose();
+                // The new process waits for this one to release the profile.
+                if (_installerAfterExit is { } installer)
+                    System.Diagnostics.Process.Start(installer, "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1");
+                else if (_restartAfterExit && Environment.ProcessPath is { } executable)
+                    System.Diagnostics.Process.Start(executable);
                 Application.Current.Exit();
             }
             catch (Exception ex)
@@ -511,6 +518,8 @@ public sealed partial class MainWindow : Window, IDisposable
             {
                 if (!_disposed)
                 {
+                    _restartAfterExit = false;
+                    _installerAfterExit = null;
                     _exitCommitted = false;
                     SetTrackingPauseReason(TrackingPauseReason.Exiting, false);
                     if (!_viewModel.IsTracking) DoChartRefresh();

@@ -39,6 +39,8 @@
     <GenerateTemporaryStoreCertificate>True</GenerateTemporaryStoreCertificate>
     <AppxPackageDir>bin\AppPackages\</AppxPackageDir>
     <Version>1.8.0.0</Version>
+    <InformationalVersion>1.8.0-preview.8</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyVersion>1.8.0.0</AssemblyVersion>
     <FileVersion>1.8.0.0</FileVersion>
   </PropertyGroup>

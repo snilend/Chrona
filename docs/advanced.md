@@ -16,7 +16,7 @@ Suspend stops collection. Resume baselines the inventory. An unbiased clock chec
 
 ## Privacy and dependency review
 
-Production code has no network client, updater, telemetry integration or web view. Activation uses local named pipes with remote clients denied. The manifest declares runFullTrust only. Full trust does not enforce network isolation. WebView2 assets remain explicitly excluded. NuGet restore is a build-time operation. The app adds no runtime NuGet package. The test tools include Microsoft Testing Platform dependencies that do not ship with the application. No native binary traffic capture has been run.
+Production code has no telemetry integration or web view. Its only network client is the updater in `Services/UpdateChecker.cs`, which runs when the user asks. Activation uses local named pipes with remote clients denied. The manifest declares runFullTrust only. Full trust does not enforce network isolation. WebView2 assets remain explicitly excluded. NuGet restore is a build-time operation. The app adds no runtime NuGet package. The test tools include Microsoft Testing Platform dependencies that do not ship with the application. No native binary traffic capture has been run.
 
 SQLite is plaintext. SQLCipher would require replacing the native provider, migrating every file and testing WAL recovery, backup and key loss. DPAPI alone would not transparently encrypt SQLite pages. No custom cipher or stored key is included. Use device encryption and protect exports separately.
 
