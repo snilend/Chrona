@@ -18,6 +18,10 @@ Read [measurement rules, known limitations and the Windows validation plan](docs
 
 **Apps & data** lists each application with its record count and estimated size. You can rename an application, delete its history, or delete a period for every application. History is kept in the `Data` folder beside the app; choose another empty folder and it moves there when Chrona restarts. Uninstalling keeps that folder.
 
+## Updates
+
+**Updates** in the sidebar checks this repository's GitHub releases when you ask. A newer installer is downloaded, compared with the release's `SHA256SUMS.txt` and then run; Chrona reopens afterwards. A release needs both files and a `vX.Y.Z` or `vX.Y.Z-preview.N` tag.
+
 ## Original dashboard
 
 While Chrona runs, it records time for the app you are using.

@@ -62,7 +62,7 @@ public sealed partial class MainWindow
 
     private void SelectNav(Button selected)
     {
-        foreach (var button in new[] { OverviewNav, ActivityNav, DataNav })
+        foreach (var button in new[] { OverviewNav, ActivityNav, DataNav, UpdatesNav })
         {
             if (button == selected)
             {

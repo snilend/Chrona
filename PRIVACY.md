@@ -2,7 +2,7 @@
 
 *Last updated: December 14, 2026*
 
-Chrona keeps your usage history and diagnostic logs on your device. It doesn't upload them, send telemetry, or offer cloud sync or backup.
+Chrona keeps your usage history and diagnostic logs on your device. It goes online only when you choose **Check for updates**: it then asks GitHub for this project's releases and, if you confirm, downloads the installer. GitHub sees your IP address and the app name. It doesn't upload your history or logs, send telemetry, or offer cloud sync or backup.
 
 ## Usage history
 

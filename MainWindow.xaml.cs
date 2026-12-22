@@ -504,7 +504,9 @@ public sealed partial class MainWindow : Window, IDisposable
                 _onExitCommitted?.Invoke();
                 Dispose();
                 // The new process waits for this one to release the profile.
-                if (_restartAfterExit && Environment.ProcessPath is { } executable)
+                if (_installerAfterExit is { } installer)
+                    System.Diagnostics.Process.Start(installer, "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1");
+                else if (_restartAfterExit && Environment.ProcessPath is { } executable)
                     System.Diagnostics.Process.Start(executable);
                 Application.Current.Exit();
             }
@@ -517,6 +519,7 @@ public sealed partial class MainWindow : Window, IDisposable
                 if (!_disposed)
                 {
                     _restartAfterExit = false;
+                    _installerAfterExit = null;
                     _exitCommitted = false;
                     SetTrackingPauseReason(TrackingPauseReason.Exiting, false);
                     if (!_viewModel.IsTracking) DoChartRefresh();

@@ -34,10 +34,10 @@
         </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="44"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Grid x:Name="AppTitleBar" Background="Transparent" Padding="24,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid x:Name="AppTitleBar" Grid.ColumnSpan="2" Background="Transparent" Padding="24,0">
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                 <Image Width="28" Height="28" Stretch="Uniform" AutomationProperties.AccessibilityView="Raw">
                     <Image.Source>
@@ -48,27 +48,31 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Padding="24,10,24,13" ColumnSpacing="10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="OverviewNav" Click="OverviewNav_Click" CornerRadius="12" Padding="15,9" Background="#7460EB" Foreground="White">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE80F;" FontSize="15"/><TextBlock Text="Overview"/></StackPanel>
+        <Grid Grid.Row="1" x:Name="Sidebar" Padding="10,8,6,14" RowSpacing="10">
+            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Spacing="6">
+                <Button x:Name="OverviewNav" Click="OverviewNav_Click" AutomationProperties.Name="Overview" CornerRadius="14" Padding="4,9" HorizontalAlignment="Stretch" Background="#7460EB" Foreground="White">
+                    <StackPanel Spacing="4"><FontIcon Glyph="&#xE80F;" FontSize="18"/><TextBlock Text="Overview" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
                 </Button>
-                <Button x:Name="ActivityNav" Content="Activity" Click="Activity_Click" CornerRadius="12" Padding="15,9"/>
-                <Button x:Name="DataNav" Content="Apps &amp; data" Click="Data_Click" CornerRadius="12" Padding="15,9"/>
+                <Button x:Name="ActivityNav" Click="Activity_Click" AutomationProperties.Name="Activity" CornerRadius="14" Padding="4,9" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="4"><FontIcon Glyph="&#xE9D9;" FontSize="18"/><TextBlock Text="Activity" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="DataNav" Click="Data_Click" AutomationProperties.Name="Apps &amp; data" CornerRadius="14" Padding="4,9" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="4"><FontIcon Glyph="&#xE71D;" FontSize="18"/><TextBlock Text="Apps &amp; data" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="UpdatesNav" Click="Updates_Click" AutomationProperties.Name="Updates" CornerRadius="14" Padding="4,9" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="4"><FontIcon Glyph="&#xE895;" FontSize="18"/><TextBlock Text="Updates" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"/></StackPanel>
+                </Button>
             </StackPanel>
-            <Button x:Name="TrackingStatusButton" Grid.Column="1" CornerRadius="20" Padding="13,9"
+            <Button x:Name="TrackingStatusButton" Grid.Row="1" CornerRadius="14" Padding="4,9" HorizontalAlignment="Stretch"
                     Click="TrackingStatusButton_Click" AutomationProperties.Name="{Binding TrackingStatusText}" AutomationProperties.LiveSetting="Polite">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Ellipse x:Name="PulseDot" Width="8" Height="8" Fill="#21C9A0"/>
-                    <TextBlock x:Name="TrackingStatusText" Text="{Binding TrackingStatusText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <StackPanel Spacing="6">
+                    <Ellipse x:Name="PulseDot" Width="10" Height="10" Fill="#21C9A0" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="TrackingStatusText" Text="{Binding TrackingStatusText}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
                 </StackPanel>
             </Button>
         </Grid>
-        <ScrollViewer x:Name="HistoryDashboard" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" ZoomMode="Disabled">
+        <ScrollViewer x:Name="HistoryDashboard" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" ZoomMode="Disabled">
             <Grid>
             <StackPanel Spacing="12" Margin="24,4,24,24" MaxWidth="720" x:Name="OverviewContent">
                 <Grid x:Name="HeadingGrid" SizeChanged="HeadingGrid_SizeChanged" RowSpacing="7" ColumnSpacing="10">
@@ -275,7 +279,7 @@
             </StackPanel>
             </Grid>
         </ScrollViewer>
-        <Grid x:Name="ActivityPage" Grid.Row="2" Background="{ThemeResource ChronaCanvas}" Visibility="Collapsed"/>
-        <Grid x:Name="SheetLayer" Grid.RowSpan="3" Background="#990A1020" Visibility="Collapsed"/>
+        <Grid x:Name="ActivityPage" Grid.Row="1" Grid.Column="1" Background="{ThemeResource ChronaCanvas}" Visibility="Collapsed"/>
+        <Grid x:Name="SheetLayer" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="#990A1020" Visibility="Collapsed"/>
     </Grid>
 </Window>

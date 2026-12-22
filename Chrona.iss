@@ -1,7 +1,7 @@
 [Setup]
 AppId=snilend.Chrona
 AppName=Chrona
-AppVersion=1.8.0-preview.7
+AppVersion=1.8.0-preview.8
 AppPublisher=snilend
 AppPublisherURL=https://github.com/snilend/Chrona
 DefaultDirName={localappdata}\Programs\Chrona
@@ -35,3 +35,11 @@ Name: "{userstartup}\Chrona"; Filename: "{app}\Chrona.exe"; Parameters: "--start
 
 [Run]
 Filename: "{app}\Chrona.exe"; Description: "Launch Chrona"; Flags: postinstall nowait skipifsilent
+; The in-app updater installs silently and asks for the app to reopen.
+Filename: "{app}\Chrona.exe"; Flags: nowait; Check: ShouldRelaunch
+
+[Code]
+function ShouldRelaunch: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
