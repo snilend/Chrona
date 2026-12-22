@@ -10,14 +10,6 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-                <!-- One accent for controls and charts. -->
-                <Color x:Key="SystemAccentColor">#007AFF</Color>
-                <Color x:Key="SystemAccentColorLight1">#1A86FF</Color>
-                <Color x:Key="SystemAccentColorLight2">#409CFF</Color>
-                <Color x:Key="SystemAccentColorLight3">#73B7FF</Color>
-                <Color x:Key="SystemAccentColorDark1">#0071EB</Color>
-                <Color x:Key="SystemAccentColorDark2">#0062CC</Color>
-                <Color x:Key="SystemAccentColorDark3">#004A99</Color>
                 <ResourceDictionary.ThemeDictionaries>
                     <ResourceDictionary x:Key="Light">
                         <SolidColorBrush x:Key="ChronaCanvas" Color="#F5F5F7"/>
@@ -44,6 +36,14 @@
                         <SolidColorBrush x:Key="ChronaAccent" Color="{ThemeResource SystemColorHighlightColor}"/>
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
+                <!-- One accent for controls and charts. -->
+                <Color x:Key="SystemAccentColor">#007AFF</Color>
+                <Color x:Key="SystemAccentColorLight1">#1A86FF</Color>
+                <Color x:Key="SystemAccentColorLight2">#409CFF</Color>
+                <Color x:Key="SystemAccentColorLight3">#73B7FF</Color>
+                <Color x:Key="SystemAccentColorDark1">#0071EB</Color>
+                <Color x:Key="SystemAccentColorDark2">#0062CC</Color>
+                <Color x:Key="SystemAccentColorDark3">#004A99</Color>
             <Style x:Key="DatePickerSurfaceStyle" TargetType="Grid">
                 <Setter Property="Background" Value="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
