@@ -358,6 +358,30 @@ jobs:
           [DesktopPreview]::SetWindowPos($win,[IntPtr](-1),10,10,$w,$h,64)
           [DesktopPreview]::SetForegroundWindow($win)
           Save-Preview Dark
+          # A maximised window on a large monitor, where the column must stay centred.
+          Set-DisplayResolution -Width 2560 -Height 1440 -Force
+          Start-Sleep 3
+          Add-Type 'using System;using System.Runtime.InteropServices;public class DesktopWindow{[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);}'
+          [DesktopWindow]::ShowWindow($win,3) | Out-Null
+          [DesktopPreview]::SetForegroundWindow($win)
+          $area=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $w=$area.Width+16
+          $h=$area.Height+9
+          function Save-Wide([string]$name) {
+            Start-Sleep 3
+            $image=New-Object System.Drawing.Bitmap $area.Width,$area.Height
+            $graphics=[Drawing.Graphics]::FromImage($image)
+            $graphics.CopyFromScreen(0,0,0,0,$image.Size)
+            $image.Save("$pwd\$name.png",[Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $image.Dispose()
+          }
+          Save-Wide Wide
+          $root=[Windows.Automation.AutomationElement]::FromHandle($win)
+          Press-Nav 'Activity'
+          Save-Wide WideActivity
+          Press-Nav 'Apps & data'
+          Save-Wide WideData
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

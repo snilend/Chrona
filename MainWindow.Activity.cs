@@ -191,7 +191,7 @@ public sealed partial class MainWindow
         identity.Children.Add(rename);
         var panel = new StackPanel
         {
-            Spacing = 14, Margin = new Thickness(20, 0, 24, 24), MaxWidth = 1100, Children =
+            Spacing = 14, Margin = new Thickness(20, 0, 24, 24), MaxWidth = 1600, Children =
             {
                 heading,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { period.View, date } },

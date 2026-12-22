@@ -81,7 +81,9 @@
         </Grid>
         <ScrollViewer x:Name="HistoryDashboard" Grid.Row="1" Grid.Column="1" SizeChanged="HistoryDashboard_SizeChanged" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" ZoomMode="Disabled">
             <!-- Sized to the window, so the whole day is visible and only the app list scrolls. -->
-            <Grid x:Name="OverviewContent" Padding="20,0,24,20" RowSpacing="14" MaxWidth="1100" VerticalAlignment="Top">
+            <!-- The outer grid keeps the capped column centred in the ScrollViewer. -->
+            <Grid>
+            <Grid x:Name="OverviewContent" Padding="20,0,24,20" RowSpacing="14" MaxWidth="1600" VerticalAlignment="Top">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid x:Name="HeadingGrid" SizeChanged="HeadingGrid_SizeChanged" RowSpacing="10" ColumnSpacing="16" Padding="4,0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -217,6 +219,7 @@
                         </Grid>
                     </ListView.Header>
                 </ListView>
+            </Grid>
             </Grid>
         </ScrollViewer>
         <Grid x:Name="ActivityPage" Grid.Row="1" Grid.Column="1" Background="{ThemeResource ChronaCanvas}" Visibility="Collapsed"/>
