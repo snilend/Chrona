@@ -264,6 +264,11 @@ jobs:
             Start-Sleep -Milliseconds 700
           }
           # Click the app's row, as a person would.
+          function Press-Nav([string]$name) {
+            $match=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
+            $root.FindFirst([Windows.Automation.TreeScope]::Descendants,$match).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep 2
+          }
           function Click-Text([string]$name) {
             $match=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
             $textType=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty),([Windows.Automation.ControlType]::Text)
@@ -280,6 +285,10 @@ jobs:
             [DesktopPreview]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
           }
           Save-Preview Filled
+          Invoke-Id UsageSegment1
+          Start-Sleep 2
+          Save-Preview Segment
+          Press-Nav 'Overview'
           Click-Text 'Visual Studio Code'
           Start-Sleep 2
           Invoke-Button 'Application: Visual Studio Code'

@@ -246,6 +246,7 @@ public sealed partial class MainWindow
         {
             TotalScreenTime.Text = total;
             _designReport = report;
+            RenderRing(report);
             IdleTimeValue.Text = TimeFormatter.FormatShort(report.Summary.IdleTotal);
             IdleRow.Visibility = report.Summary.IdleTotal > TimeSpan.Zero ? Visibility.Visible : Visibility.Collapsed;
 

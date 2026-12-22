@@ -132,7 +132,9 @@
                         </StackPanel>
                     </StackPanel>
                 </Grid>
-                <Grid x:Name="ChartCard" Grid.Row="1" Background="{ThemeResource ChronaSurface}" BorderBrush="{ThemeResource ChronaLine}" BorderThickness="1" CornerRadius="14" Padding="18,12,14,10" RowSpacing="8">
+                <Grid x:Name="ChartRow" Grid.Row="1" ColumnSpacing="14" SizeChanged="ChartRow_SizeChanged">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid x:Name="ChartCard" Background="{ThemeResource ChronaSurface}" BorderBrush="{ThemeResource ChronaLine}" BorderThickness="1" CornerRadius="14" Padding="18,12,14,10" RowSpacing="8">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -140,6 +142,21 @@
                         <TextBlock x:Name="ChartSelection" Grid.Column="1" FontSize="12" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource ChronaMuted}"/>
                     </Grid>
                     <helpers:BarChart Grid.Row="1" x:Name="UsageChart"/>
+                </Grid>
+                <Grid x:Name="RingCard" Grid.Column="1" Background="{ThemeResource ChronaSurface}" BorderBrush="{ThemeResource ChronaLine}" BorderThickness="1" CornerRadius="14" Padding="16,12" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Viewbox Width="128" Height="128" VerticalAlignment="Center">
+                        <Grid Width="200" Height="200">
+                            <Ellipse Width="180" Height="180" Stroke="{ThemeResource ChronaRaised}" StrokeThickness="20"/>
+                            <Canvas x:Name="UsageDistribution" Width="200" Height="200"/>
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock x:Name="RingValue" Text="0" FontSize="40" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="apps" FontSize="17" Foreground="{ThemeResource ChronaMuted}" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </Viewbox>
+                    <StackPanel x:Name="DistributionLegend" Grid.Column="1" Width="170" VerticalAlignment="Center"/>
+                </Grid>
                 </Grid>
                 <ListView x:Name="UsageListView" Grid.Row="2"
                           ItemsSource="{x:Bind _viewModel.ListedRecords, Mode=OneWay}"

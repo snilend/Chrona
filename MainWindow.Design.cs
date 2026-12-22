@@ -2,6 +2,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Shapes;
+using Microsoft.UI.Xaml.Automation;
+using Windows.Foundation;
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
 using Windows.UI.ViewManagement;
@@ -15,6 +18,93 @@ public sealed partial class MainWindow
     private DateTime? _preferredEnd;
     private DashboardReport _designReport = DashboardReport.Empty;
     private IReadOnlyList<ChartBar> _chartBars = [];
+    private string? _ringKey;
+
+    // Ring of the four longest apps; everything else shares one grey segment.
+    private void RenderRing(DashboardReport report)
+    {
+        bool dark = DashboardRoot.ActualTheme == ElementTheme.Dark;
+        var apps = report.ListedApps.Where(x => x.Duration > TimeSpan.Zero && !x.Record.IsIdle).ToArray();
+        var top = apps.Take(4).ToArray();
+        double other = apps.Skip(4).Sum(a => a.Duration.TotalSeconds);
+        double sum = apps.Sum(a => a.Duration.TotalSeconds);
+        string key = dark + "|" + string.Join("|", top.Select(a => $"{a.ProcessName}:{a.Record.DisplayName}:{Math.Round(a.Duration.TotalMinutes)}")) + $"|{apps.Length}:{Math.Round(other / 60)}";
+        if (_ringKey == key) return;
+        _ringKey = key;
+        RingValue.Text = apps.Length.ToString();
+        UsageDistribution.Children.Clear();
+        DistributionLegend.Children.Clear();
+        if (sum <= 0) return;
+
+        uint[] colors = [ChronaPalette.Accent(dark), 0xFF30B0C7, 0xFF5856D6, 0xFFFF9500];
+        double angle = -90;
+        for (int i = 0; i < top.Length; i++)
+            AddSegment(top[i].ProcessName, top[i].Record.DisplayName, top[i].Duration.TotalSeconds, colors[i]);
+        if (other > 0) AddSegment(null, "Other apps", other, 0xFF8E8E93);
+
+        void AddSegment(string? process, string label, double seconds, uint color)
+        {
+            double sweep = 360 * seconds / sum;
+            // A small gap between neighbours; a lone segment stays a full ring.
+            double gap = sweep >= 359.9 ? 0.1 : Math.Min(2.5, sweep * .15);
+            double begin = angle + gap / 2, length = sweep - gap;
+            angle += sweep;
+            Point At(double degrees) => new(100 + 80 * Math.Cos(degrees * Math.PI / 180), 100 + 80 * Math.Sin(degrees * Math.PI / 180));
+            var figure = new PathFigure { StartPoint = At(begin) };
+            // Two arcs for a large segment, since nearly equal endpoints are ambiguous.
+            int parts = length > 180 ? 2 : 1;
+            for (int i = 1; i <= parts; i++)
+                figure.Segments.Add(new ArcSegment { Point = At(begin + length * i / parts), Size = new Size(80, 80), SweepDirection = SweepDirection.Clockwise });
+            var geometry = new PathGeometry();
+            geometry.Figures.Add(figure);
+
+            string percent = $"{100 * seconds / sum:0}%";
+            string description = $"{label} · {TimeFormatter.FormatShort(TimeSpan.FromSeconds(seconds))} · {percent}";
+            var arc = new Microsoft.UI.Xaml.Shapes.Path { Data = geometry, Stroke = ChronaPalette.Brush(color), StrokeThickness = 20 };
+            ToolTipService.SetToolTip(arc, description);
+            arc.PointerEntered += (_, _) => arc.StrokeThickness = 24;
+            arc.PointerExited += (_, _) => arc.StrokeThickness = 20;
+            arc.PointerPressed += (_, e) => { e.Handled = true; SelectSegment(process); };
+            UsageDistribution.Children.Add(arc);
+
+            var line = new Grid { ColumnSpacing = 8 };
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            line.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = ChronaPalette.Brush(color), VerticalAlignment = VerticalAlignment.Center });
+            var name = new TextBlock { Text = label, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            var share = new TextBlock { Text = percent, FontSize = 12, Opacity = .65 };
+            Grid.SetColumn(name, 1); Grid.SetColumn(share, 2);
+            line.Children.Add(name); line.Children.Add(share);
+            var legend = new Button { Content = line, Padding = new Thickness(6, 3, 6, 3), MinHeight = 0, MinWidth = 0,
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(6),
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            AutomationProperties.SetName(legend, description);
+            AutomationProperties.SetAutomationId(legend, $"UsageSegment{DistributionLegend.Children.Count}");
+            legend.Click += (_, _) => SelectSegment(process);
+            DistributionLegend.Children.Add(legend);
+        }
+    }
+
+    private async void SelectSegment(string? process)
+    {
+        if (process != null) { OpenDetail(process); return; }
+        var list = new StackPanel { Spacing = 6 };
+        var result = new TaskCompletionSource<bool>();
+        string? selected = null;
+        foreach (var item in _designReport.ListedApps.Where(x => x.Duration > TimeSpan.Zero && !x.Record.IsIdle).Skip(4))
+        {
+            var choice = new Button { Content = item.Record.DisplayName + " · " + TimeFormatter.FormatShort(item.Duration),
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(8) };
+            choice.Click += (_, _) => { selected = item.ProcessName; result.TrySetResult(true); };
+            list.Children.Add(choice);
+        }
+        if (list.Children.Count > 0 && await ShowSheetAsync("Other apps", list, result: result)) OpenDetail(selected);
+    }
+
+    // A narrow window keeps the ring and drops its legend.
+    private void ChartRow_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        DistributionLegend.Visibility = e.NewSize.Width >= 720 ? Visibility.Visible : Visibility.Collapsed;
 
     // Each row's bar is measured against the longest one in the list.
     private void UpdateShares()
