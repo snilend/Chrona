@@ -65,6 +65,19 @@ jobs:
     needs: package
     runs-on: windows-2025
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Preview 6 keeps history in AppData; preview 8 beside the program.
+          - previous: v1.8.0-preview.6
+            hash: '569c2f416d9242c74ea14666e67af4384f7498c881d0afec3995fec579dae516'
+            history: AdvancedScreeny
+          - previous: v1.8.0-preview.8
+            hash: '308b2dbb3d8bff859095539551135ec75e4bd9177640b8faa6556f776e927ffb'
+            history: Programs\Chrona\Data
+    env:
+      PREVIOUS_HISTORY: ${{ matrix.history }}
     steps:
       - uses: actions/download-artifact@v5
         with:
@@ -72,13 +85,13 @@ jobs:
       - name: Install the previous release and seed local history before upgrading
         run: |
           $ErrorActionPreference = 'Stop'
-          $previous = 'https://github.com/snilend/Chrona/releases/download/v1.8.0-preview.6/Chrona-Setup-x64.exe'
+          $previous = 'https://github.com/snilend/Chrona/releases/download/${{ matrix.previous }}/Chrona-Setup-x64.exe'
           Invoke-WebRequest $previous -OutFile PreviousSetup.exe
-          if ((Get-FileHash PreviousSetup.exe).Hash -ne '569c2f416d9242c74ea14666e67af4384f7498c881d0afec3995fec579dae516') { throw 'Unexpected previous installer' }
+          if ((Get-FileHash PreviousSetup.exe).Hash -ne '${{ matrix.hash }}') { throw 'Unexpected previous installer' }
           $old = Start-Process .\PreviousSetup.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($old.ExitCode) { throw "Previous setup failed $($old.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
-          $db = "$env:LOCALAPPDATA\AdvancedScreeny\screentime.db"
+          $db = "$env:LOCALAPPDATA\$env:PREVIOUS_HISTORY\screentime.db"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
             for ($i=0; $i -lt 45; $i++) {
@@ -95,7 +108,7 @@ jobs:
           @'
           import datetime, os, sqlite3
           from pathlib import Path
-          db = Path(os.environ["LOCALAPPDATA"]) / "AdvancedScreeny" / "screentime.db"
+          db = Path(os.environ["LOCALAPPDATA"]) / os.environ["PREVIOUS_HISTORY"] / "screentime.db"
           with sqlite3.connect(db) as conn:
               day = datetime.date.today().isoformat()
               start = day + "T06:00:00"
@@ -112,7 +125,7 @@ jobs:
           if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
           if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
           $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
-          if ($version -ne "1.8.0-preview.8") { throw "Unexpected installed version: $version" }
+          if ($version -ne "1.8.0-preview.9") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
