@@ -316,11 +316,6 @@ jobs:
         with:
           name: Chrona-preview
           path: |
-            Dashboard.png
-            Empty.png
-            Calendar.png
-            Applications.png
-            Activity.png
-            ActivityZoom.png
+            *.png
           if-no-files-found: error
           retention-days: 2
