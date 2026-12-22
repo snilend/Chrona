@@ -116,9 +116,9 @@ public partial class DatabaseService
             {
                 string app = Helpers.ApplicationNameNormalizer.NormalizeProcessName(reader.GetString(0));
                 if (!keys.Contains(app)) continue;
-                // Keep the casing the visit was recorded with.
-                spellings.TryAdd(app, Helpers.ApplicationNameNormalizer.NormalizeProcessName(reader.GetString(0)));
                 string? label = Helpers.ApplicationProcessingHelper.FriendlyName(reader.GetString(1), null);
+                // As on the overview: the recorded name, else the recorded casing.
+                spellings.TryAdd(app, label ?? Helpers.ApplicationNameNormalizer.NormalizeProcessName(reader.GetString(0)));
                 if (Helpers.ApplicationProcessingHelper.IsDistinctFriendlyName(app, label))
                     names.TryAdd(app, label!);
             }

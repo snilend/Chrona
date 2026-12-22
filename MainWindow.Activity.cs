@@ -219,7 +219,7 @@ public sealed partial class MainWindow
                 : new Grid { Width = 64, Height = 64, CornerRadius = new CornerRadius(18), Background = ChronaPalette.Brush(0x557761DC) };
             var labels = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center, Children = {
                 new TextBlock { Text = index >= 0 ? app.SelectedLabel : "Choose an application", FontSize = 23,
-                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis },
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis },
                 new TextBlock { Text = index >= 0 ? "App details · Change app" : "Select an app to explore its activity", FontSize = 12, Opacity = .7, TextTrimming = TextTrimming.CharacterEllipsis }
             }};
             var identity = new Grid { ColumnSpacing = 14 };

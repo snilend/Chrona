@@ -1,3 +1,4 @@
+using ScreenTimeTracker.Models;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using ScreenTimeTracker.Services;
 using ScreenTimeTracker.Tests;
@@ -41,6 +42,19 @@ public sealed class ActivityTests : LedgerFixture
         var names = db.ActivityDisplayNames(["editor", "unknown"]);
         Assert.AreEqual("Fixture app", names["editor"]);
         Assert.IsFalse(names.ContainsKey("unknown"));
+    }
+
+    [TestMethod]
+    public void ActivityDisplayNames_KeepTheOverviewSpelling()
+    {
+        using var db = OpenDatabase();
+        Assert.IsTrue(UsageSlice.TryCreate("notepad", "Notepad", "", Start, Start.AddSeconds(10), TimeSpan.FromSeconds(10), out var notepad));
+        db.SaveSliceWithResult(notepad!);
+        Assert.IsTrue(UsageSlice.TryCreate("Frostpunk2", "Frostpunk2", "", Start, Start.AddSeconds(10), TimeSpan.FromSeconds(10), out var frostpunk2));
+        db.SaveSliceWithResult(frostpunk2!);
+        var names = db.ActivityDisplayNames(["notepad", "frostpunk2"]);
+        Assert.AreEqual("Notepad", names["notepad"]);
+        Assert.AreEqual("Frostpunk2", names["frostpunk2"]);
     }
 
     [TestMethod]
