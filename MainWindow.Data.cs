@@ -106,6 +106,8 @@ public sealed partial class MainWindow
         var period = new InAppChoice(this, "Period", ["All time", "Today", "Last 7 days", "Older than 30 days", "Older than 90 days", "Chosen dates…"], 0);
         var total = new TextBlock { FontSize = 30, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "—" };
         var selection = Note();
+        var changeDates = Soft("Change dates");
+        changeDates.Visibility = Visibility.Collapsed;
         var clearPeriod = Soft("Delete this period…");
         var apps = new StackPanel { Spacing = 8 };
         var status = Note();
@@ -126,7 +128,7 @@ public sealed partial class MainWindow
                 PageCard(Heading("Stored on this PC"), total, Note("History folder"), folder,
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { change, reset } },
                     Note("History is moved to the new folder when Chrona restarts.")),
-                PageCard(Heading("Clear history"), period.View, selection, clearPeriod, status),
+                PageCard(Heading("Clear history"), period.View, changeDates, selection, clearPeriod, status),
                 PageCard(Heading("Applications"), Note("Sizes are estimates for the selected period."), apps)
             }
         };
@@ -202,6 +204,13 @@ public sealed partial class MainWindow
             }
             catch (Exception ex) { App.LogException("Deleting a period failed", ex); status.Text = "Couldn’t read history."; }
         };
+        async Task<bool> PickDates()
+        {
+            if (await ChooseChronaDateAsync(through == DateTime.MaxValue ? today : through, null, true) is not { } chosen) return false;
+            (from, through) = (chosen.Start, chosen.End ?? chosen.Start);
+            return true;
+        }
+        changeDates.Click += async (_, _) => { if (await PickDates()) await Load(); };
         period.SelectionChanged += async (_, _) =>
         {
             (from, through) = period.SelectedIndex switch
@@ -213,12 +222,8 @@ public sealed partial class MainWindow
                 5 => (from, through),
                 _ => (DateTime.MinValue, DateTime.MaxValue)
             };
-            if (period.SelectedIndex == 5)
-            {
-                var dates = await ChooseChronaDateAsync(today, null, true);
-                if (dates is not { } chosen) { period.SelectedIndex = 0; return; }
-                (from, through) = (chosen.Start, chosen.End ?? chosen.Start);
-            }
+            changeDates.Visibility = period.SelectedIndex == 5 ? Visibility.Visible : Visibility.Collapsed;
+            if (period.SelectedIndex == 5 && !await PickDates()) { period.SelectedIndex = 0; return; }
             await Load();
         };
         change.Click += async (_, _) =>
