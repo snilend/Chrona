@@ -69,6 +69,7 @@
             </Button>
         </Grid>
         <ScrollViewer x:Name="HistoryDashboard" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" ZoomMode="Disabled">
+            <Grid>
             <StackPanel Spacing="12" Margin="24,4,24,24" MaxWidth="720" x:Name="OverviewContent">
                 <Grid x:Name="HeadingGrid" SizeChanged="HeadingGrid_SizeChanged" RowSpacing="7" ColumnSpacing="10">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -272,6 +273,7 @@
                 </ListView>
                 </Grid>
             </StackPanel>
+            </Grid>
         </ScrollViewer>
         <Grid x:Name="ActivityPage" Grid.Row="2" Background="{ThemeResource ChronaCanvas}" Visibility="Collapsed"/>
         <Grid x:Name="SheetLayer" Grid.RowSpan="3" Background="#990A1020" Visibility="Collapsed"/>

@@ -81,7 +81,7 @@ public sealed partial class MainWindow
     {
         _openPage = nav;
         ActivityPage.Children.Clear();
-        ActivityPage.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch });
+        ActivityPage.Children.Add(new ScrollViewer { Content = new Grid { Children = { panel } }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch });
         ActivityPage.Visibility = Visibility.Visible;
         // Keep keyboard focus off the dashboard hidden underneath.
         HistoryDashboard.IsEnabled = false;
