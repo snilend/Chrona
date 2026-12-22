@@ -102,6 +102,14 @@ public static class ApplicationProcessingHelper
         finally { foreach (var process in processes) process.Dispose(); }
     }
 
+    internal static string? TryGetRunningSpelling(string processName)
+    {
+        var processes = Process.GetProcessesByName(processName);
+        try { return processes.Length > 0 ? processes[0].ProcessName : null; }
+        catch (InvalidOperationException) { return null; }
+        finally { foreach (var process in processes) process.Dispose(); }
+    }
+
     internal static string? FriendlyName(string? productName, string? fileDescription) =>
         !string.IsNullOrWhiteSpace(productName) && productName != GenericWindowsProductName ? productName
         : !string.IsNullOrWhiteSpace(fileDescription) ? fileDescription

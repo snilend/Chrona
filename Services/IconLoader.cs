@@ -28,6 +28,7 @@ public sealed class IconLoader
     {
         ArgumentNullException.ThrowIfNull(record);
 
+        if (record.IsIdle) return null;
         string cacheKey = AppIconIdentity.CreateProcessCacheKey(record);
         if (_iconCache.TryGet(cacheKey, out var cached))
             return cached;
@@ -98,10 +99,39 @@ public sealed class IconLoader
         }
     }
 
+    // Saves the icon once, so it is still there after the app has closed.
+    public void Remember(string processName)
+    {
+        var record = new AppUsageRecord { ProcessName = processName };
+        string key = AppIconIdentity.CreateProcessCacheKey(record);
+        if (record.IsIdle || key.Length == 0 || File.Exists(StoredIconPath(key))) return;
+        _ = Task.Run(() =>
+        {
+            try { ExtractEncodedIcon(IntPtr.Zero, 0, key); }
+            catch (Exception ex) { App.LogException("Saving an app icon failed", ex); }
+        });
+    }
+
+    private static string StoredIconPath(string key) => AppStorage.IconPath(AppStorage.Current.Folder, key);
+
+    private static EncodedIcon? ReadStoredIcon(string key)
+    {
+        try
+        {
+            string path = StoredIconPath(key);
+            if (!File.Exists(path)) return null;
+            byte[] bytes = File.ReadAllBytes(path);
+            using var stream = new MemoryStream(bytes);
+            using var bitmap = new Bitmap(stream);
+            return new EncodedIcon(bytes, bytes.Length, bitmap.Width, bitmap.Height);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+    }
+
     private EncodedIcon? ExtractEncodedIcon(IntPtr window, int processId, string processName)
     {
         using var bitmap = ExtractIcon(window, processId, processName);
-        if (bitmap == null) return null;
+        if (bitmap == null) return ReadStoredIcon(processName);
 
         try
         {
@@ -115,6 +145,14 @@ public sealed class IconLoader
             byte[] buffer = memStream.TryGetBuffer(out var segment) && segment.Offset == 0 && segment.Array != null
                 ? segment.Array
                 : memStream.ToArray();
+            try
+            {
+                string path = StoredIconPath(processName);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                using var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+                file.Write(buffer, 0, length);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.LogException("Saving an app icon failed", ex); }
             return new EncodedIcon(buffer, length, width, height);
         }
         catch

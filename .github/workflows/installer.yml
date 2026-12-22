@@ -272,12 +272,7 @@ jobs:
           Invoke-Button Cancel
           Invoke-Id ActivityMetric0
           Invoke-Id ActivityMetric2
-          Invoke-Id ActivityTimelineZoomIn
-          $spanCondition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty),'ActivityTimelineSpan'
-          $span=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$spanCondition)
-          if (!$span -or $span.Current.Name -ne '12h') { throw 'Timeline did not zoom to 12 hours' }
           Save-Preview ActivityZoom
-          Invoke-Id ActivityTimelineFit
           Write-Host 'Usage segment opens app details and metric cards change the graph'
           Save-Preview Activity
           function Find-Named([string]$name) {

@@ -5,8 +5,6 @@ using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Microsoft.UI.Xaml.Automation;
-using LiveChartsCore.Kernel;
-using LiveChartsCore.Kernel.Sketches;
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
 using Windows.UI.ViewManagement;
@@ -22,6 +20,7 @@ public sealed partial class MainWindow
     private string? _dateStripKey;
     private DashboardReport _designReport = DashboardReport.Empty;
     private DateTime _peakDay;
+    private IReadOnlyList<ChartBar> _chartBars = [];
 
 
     private void RenderDistribution(DashboardReport report)
@@ -237,14 +236,11 @@ public sealed partial class MainWindow
         }, mode == "day" ? null : today);
     }
 
-    private void OverviewGraph_DataPointerDown(IChartView chart, IEnumerable<ChartPoint> points)
+    private void UsageChart_Selected(int index)
     {
-        var point = points.FirstOrDefault();
-        if (point == null) return;
-        var labels = UsageChartLive.XAxes.FirstOrDefault()?.Labels;
-        int index = point.Index;
-        if (labels == null || index < 0 || index >= labels.Count || point.Context.DataSource is not double hours) return;
-        ChartSelection.Text = $"{labels[index]} · {TimeFormatter.FormatTimeSpan(TimeSpan.FromHours(hours))}";
+        if (index < 0 || index >= _chartBars.Count) return;
+        var bar = _chartBars[index];
+        ChartSelection.Text = $"{bar.Name} · {TimeFormatter.FormatTimeSpan(TimeSpan.FromHours(bar.Hours))}";
         AnimateEntrance(ChartSelection);
     }
 

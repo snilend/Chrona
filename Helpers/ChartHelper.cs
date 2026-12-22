@@ -1,10 +1,3 @@
-#if !UNIT_TEST
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
-using Microsoft.UI.Xaml;
-using SkiaSharp;
-#endif
 using ScreenTimeTracker.Models;
 using System;
 using System.Buffers;
@@ -259,210 +252,34 @@ namespace ScreenTimeTracker.Helpers
         }
 
 #if !UNIT_TEST
-        private static SKColor GetSeriesColor() => new(119, 97, 220);
-
-        private static TimeSpan ChartMotion() => new Windows.UI.ViewManagement.UISettings().AnimationsEnabled
-            ? TimeSpan.FromMilliseconds(350) : TimeSpan.Zero;
-
-        private static SolidColorPaint CreateSeparatorPaint() => new(SKColors.LightGray.WithAlpha(100));
-
-        private static Axis[] CreateXAxes(IList<string> labels, double rotation, double minStep) =>
-        [
-            new Axis
-            {
-                Labels = labels,
-                LabelsRotation = rotation,
-                ForceStepToMin = true,
-                MinStep = minStep,
-                TextSize = 11,
-                SeparatorsPaint = CreateSeparatorPaint()
-            }
-        ];
-
-        private static Axis[] CreateYAxes(double maxLimit, double minStep) =>
-        [
-            new Axis
-            {
-                Name = string.Empty,
-                NamePaint = null,
-                NameTextSize = 12,
-                TextSize = 11,
-                MinLimit = 0,
-                MaxLimit = maxLimit,
-                ForceStepToMin = true,
-                MinStep = minStep,
-                Labeler = TimeUtil.FormatHoursForYAxis,
-                SeparatorsPaint = CreateSeparatorPaint()
-            }
-        ];
-
-        private static ColumnSeries<double> CreateColumnSeries(List<double> values, SKColor seriesColor) =>
-            new()
-            {
-                Values = values,
-                Fill = new SolidColorPaint(seriesColor),
-                Rx = 6, Ry = 6,
-                MaxBarWidth = 42,
-                AnimationsSpeed = ChartMotion(),
-                Stroke = null,
-                Name = "Usage"
-            };
-
-        private static void ApplySeries(LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart, List<double> values, SKColor color, int mode)
+        // Bars for the overview: hours of one day, or days of a range.
+        internal static List<ChartBar> Bars(DashboardReport report, DateTime selectedDate, DateTime? selectedEndDate)
         {
+            var bars = new List<ChartBar>();
+            if (selectedEndDate is not { } end)
             {
-                if (chart.Series?.FirstOrDefault() is ColumnSeries<double> bars) { bars.Values = values; return; }
-                var series = CreateColumnSeries(values, color);
-                series.Padding = 5;
-                chart.Series = [series];
-                return;
-            }
-        }
-
-        internal static void UpdateUsageChart(
-            LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart,
-            DashboardReport report,
-            DateTime selectedDate,
-            DateTime? selectedEndDate = null, int mode = 0)
-        {
-            if (chart == null || report == null) return;
-
-            var now = DateTime.Now;
-            if (selectedEndDate is not { })
-            {
-                var hourlySlots = report.HourlyHours is { Length: 48 } h ? (double[])h.Clone() : new double[48];
-                var hasSlot = report.HasHourlySlot is { Length: 48 } s ? (bool[])s.Clone() : new bool[48];
-                ApplyHourlyChart(chart, hourlySlots, hasSlot, selectedDate, now, mode);
-            }
-            else
-            {
-                var rangeStartDate = selectedDate.Date;
-                int daysToShow = Math.Max(1, (selectedEndDate.Value.Date - rangeStartDate).Days + 1);
-                var dailyHours = report.DailyHours is { Length: var len } d && len == daysToShow ? d : new double[daysToShow];
-                ApplyDailyChart(chart, dailyHours, rangeStartDate, now, mode);
-            }
-        }
-
-        private static void ApplyHourlyChart(
-            LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart,
-            double[] hourlySlots,
-            bool[] hasSlot,
-            DateTime selectedDate,
-            DateTime now, int mode)
-        {
-            var seriesColor = GetSeriesColor();
-            var today = now.Date;
-            var accessibleBars = new List<(string Hour, string Duration)>();
-            {
-                var values = new List<double>(25);
-                var labels = new List<string>(25);
+                var slots = report.HourlyHours is { Length: 48 } h ? h : new double[48];
+                var hasSlot = report.HasHourlySlot is { Length: 48 } s ? s : new bool[48];
                 for (int hr = 0; hr < 24; hr++)
                 {
                     string hour = TimeFormatter.FormatClockHour(hr);
-                    int firstIdx = hr << 1;
-                    int secondIdx = firstIdx | 1;
-                    bool repeated = hasSlot[secondIdx];
-                    AddBar(hourlySlots[firstIdx], repeated ? $"{hour} (1)" : hour,
-                        repeated ? $"{hour} (first occurrence)" : hour);
-                    if (repeated)
-                        AddBar(hourlySlots[secondIdx], $"{hour} (2)", $"{hour} (second occurrence)");
+                    bool repeated = hasSlot[hr * 2 + 1];
+                    bars.Add(new(hour, repeated ? $"{hour} (first occurrence)" : hour, slots[hr * 2]));
+                    if (repeated) bars.Add(new(hour, $"{hour} (second occurrence)", slots[hr * 2 + 1]));
                 }
-
-                void AddBar(double hours, string axisLabel, string hour)
-                {
-                    values.Add(hours);
-                    labels.Add(axisLabel);
-                    var duration = TimeSpan.FromTicks((long)Math.Round(hours * TimeSpan.TicksPerHour));
-                    accessibleBars.Add((hour, TimeFormatter.FormatTimeSpan(duration)));
-                }
-
-                ApplySeries(chart, values, seriesColor, mode);
-                chart.AnimationsSpeed = ChartMotion();
-                chart.XAxes = CreateXAxes(labels, 0, 3);
-                chart.YAxes = CreateYAxes(1, 0.25);
+                return bars;
             }
 
-            chart.LegendPosition = LiveChartsCore.Measure.LegendPosition.Hidden;
-
-            if (chart.Parent is HourlyChartHost host)
-                host.SetBars(accessibleBars);
-        }
-
-        private static void ApplyDailyChart(
-            LiveChartsCore.SkiaSharpView.WinUI.CartesianChart chart,
-            double[] dailyHours,
-            DateTime rangeStartDate,
-            DateTime now, int mode)
-        {
-            var seriesColor = GetSeriesColor();
-            var today = now.Date;
-            var yesterday = today.AddDays(-1);
+            int days = Math.Max(1, (end.Date - selectedDate.Date).Days + 1);
+            var daily = report.DailyHours is { } d && d.Length == days ? d : new double[days];
             var culture = CultureInfo.CurrentCulture;
-            int daysToShow = dailyHours.Length;
+            for (int i = 0; i < days; i++)
             {
-                var values = new List<double>(daysToShow);
-                var labels = new List<string>(daysToShow);
-                bool allZero = true;
-                double maxValue = 0;
-                int todayIndex = -1;
-
-                for (int i = 0; i < daysToShow; i++)
-                {
-                    var date = rangeStartDate.AddDays(i);
-                    double hours = dailyHours[i];
-                    values.Add(hours);
-                    if (hours >= 0.0001) allZero = false;
-                    if (hours > maxValue) maxValue = hours;
-
-                    if (date == today)
-                    {
-                        todayIndex = i;
-                        labels.Add("Today");
-                    }
-                    else if (date == yesterday)
-                    {
-                        labels.Add("Yesterday");
-                    }
-                    else
-                    {
-                        labels.Add(date.ToString("MMM d", culture));
-                    }
-                }
-
-                if (allZero || maxValue < 0.001)
-                {
-                    maxValue = 0.001;
-                }
-
-                double yAxisMax = Math.Ceiling((maxValue switch
-                {
-                    < 0.005 => 0.01,
-                    < 0.05 => 0.1,
-                    < 0.5 => 1,
-                    _ => Math.Ceiling(maxValue * 1.2)
-                }) / 2) * 2;
-
-                bool rotateDateLabels = labels.Count > 12;
-                double minStep = Math.Max(1, Math.Ceiling(labels.Count / 12.0));
-
-                const double baseHourStep = 2;
-                const int standardMaxYAxisIntervals = 6;
-                double yAxisStep = baseHourStep;
-                if (yAxisMax > baseHourStep * standardMaxYAxisIntervals)
-                {
-                    int maxYAxisIntervals = rotateDateLabels ? 4 : standardMaxYAxisIntervals;
-                    yAxisStep = baseHourStep * Math.Ceiling(yAxisMax / (baseHourStep * maxYAxisIntervals));
-                }
-
-                ApplySeries(chart, values, seriesColor, mode);
-                chart.XAxes = CreateXAxes(labels, rotateDateLabels ? 45 : 0, minStep);
-                chart.YAxes = CreateYAxes(yAxisMax, yAxisStep);
+                var date = selectedDate.Date.AddDays(i);
+                string label = date.ToString("MMM d", culture);
+                bars.Add(new(label, label, daily[i]));
             }
-
-            chart.LegendPosition = LiveChartsCore.Measure.LegendPosition.Hidden;
-
-            if (chart.Parent is HourlyChartHost host)
-                host.SetBars([]);
+            return bars;
         }
 #endif
     }

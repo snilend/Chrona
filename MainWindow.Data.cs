@@ -122,14 +122,16 @@ public sealed partial class MainWindow
 
         var panel = new StackPanel
         {
-            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = 720, Children =
+            Spacing = 14, Margin = new Thickness(24, 4, 24, 24), MaxWidth = PageWidth, Children =
             {
                 new TextBlock { Text = "Apps & data", FontSize = 34, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
-                PageCard(Heading("Stored on this PC"), total, Note("History folder"), folder,
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { change, reset } },
-                    Note("History is moved to the new folder when Chrona restarts.")),
-                PageCard(Heading("Clear history"), period.View, changeDates, selection, clearPeriod, status),
-                PageCard(Heading("Applications"), Note("Sizes are estimates for the selected period."), apps)
+                TwoColumns(
+                    new StackPanel { Spacing = 14, Children = {
+                        PageCard(Heading("Stored on this PC"), total, Note("History folder"), folder,
+                            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { change, reset } },
+                            Note("History is moved to the new folder when Chrona restarts.")),
+                        PageCard(Heading("Clear history"), period.View, changeDates, selection, clearPeriod, status) } },
+                    PageCard(Heading("Applications"), Note("Sizes are estimates for the selected period."), apps))
             }
         };
         if (storage.MoveFailed) status.Text = "History couldn’t be moved and is still in the folder shown above.";
@@ -153,7 +155,7 @@ public sealed partial class MainWindow
                 foreach (var row in rows)
                 {
                     bool idle = string.Equals(row.App, AppUsageRecord.IdleProcessName, StringComparison.OrdinalIgnoreCase);
-                    string label = idle ? "Idle time" : AppNames.Get(row.App) ?? names.GetValueOrDefault(row.App) ?? row.App;
+                    string label = idle ? "Idle time" : DisplayLabel(row.App, names);
                     var rename = Soft("Rename");
                     rename.Visibility = idle ? Visibility.Collapsed : Visibility.Visible;
                     var remove = Soft("Delete…");
@@ -168,8 +170,10 @@ public sealed partial class MainWindow
                     line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                     line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    Grid.SetColumn(rename, 1); Grid.SetColumn(remove, 2);
-                    line.Children.Add(text); line.Children.Add(rename); line.Children.Add(remove);
+                    line.ColumnDefinitions.Insert(0, new ColumnDefinition { Width = GridLength.Auto });
+                    var icon = AppIconElement(idle ? AppUsageRecord.IdleProcessName : row.App, 36);
+                    Grid.SetColumn(text, 1); Grid.SetColumn(rename, 2); Grid.SetColumn(remove, 3);
+                    line.Children.Add(icon); line.Children.Add(text); line.Children.Add(rename); line.Children.Add(remove);
                     apps.Children.Add(line);
                 }
             }

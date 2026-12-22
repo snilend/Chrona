@@ -10,6 +10,8 @@ internal sealed class AppStorage
     internal const string DatabaseName = "screentime.db";
     private const string ConfigName = "storage.json";
 
+    private static readonly string[] Subfolders = ["Exports", "Icons"];
+
     private sealed record Config(string? Folder, string? MoveTo);
 
     private readonly string _home;
@@ -131,15 +133,24 @@ internal sealed class AppStorage
     private static string ConnectionText(string path, SqliteOpenMode mode) =>
         new SqliteConnectionStringBuilder { DataSource = path, Mode = mode, Pooling = false }.ToString();
 
+    internal static string IconPath(string folder, string app)
+    {
+        string name = string.Concat(app.ToLowerInvariant().Split(Path.GetInvalidFileNameChars()));
+        return Path.Combine(folder, "Icons", name + ".png");
+    }
+
     private static void CopyFiles(string source, string target)
     {
         string names = Path.Combine(source, AppNames.FileName);
         if (File.Exists(names)) File.Copy(names, Path.Combine(target, AppNames.FileName), overwrite: true);
-        string exports = Path.Combine(source, "Exports");
-        if (!Directory.Exists(exports)) return;
-        string copies = Directory.CreateDirectory(Path.Combine(target, "Exports")).FullName;
-        foreach (string file in Directory.GetFiles(exports))
-            File.Copy(file, Path.Combine(copies, Path.GetFileName(file)), overwrite: true);
+        foreach (string name in Subfolders)
+        {
+            string folder = Path.Combine(source, name);
+            if (!Directory.Exists(folder)) continue;
+            string copies = Directory.CreateDirectory(Path.Combine(target, name)).FullName;
+            foreach (string file in Directory.GetFiles(folder))
+                File.Copy(file, Path.Combine(copies, Path.GetFileName(file)), overwrite: true);
+        }
     }
 
     private static void DeleteOriginals(string source)
@@ -149,8 +160,8 @@ internal sealed class AppStorage
             foreach (string suffix in new[] { "", "-wal", "-shm", "-journal" })
                 File.Delete(Path.Combine(source, DatabaseName + suffix));
             File.Delete(Path.Combine(source, AppNames.FileName));
-            string exports = Path.Combine(source, "Exports");
-            if (Directory.Exists(exports)) Directory.Delete(exports, recursive: true);
+            foreach (string name in Subfolders)
+                if (Directory.Exists(Path.Combine(source, name))) Directory.Delete(Path.Combine(source, name), recursive: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -18,6 +18,7 @@ public class AppUsageRecord : INotifyPropertyChanged
     public int Id { get; set; }
     public string ProcessName { get; set; } = string.Empty;
     internal bool IsIdle => string.Equals(ProcessName, IdleProcessName, StringComparison.OrdinalIgnoreCase);
+    public string PlaceholderGlyph => IsIdle ? "\uE708" : "\uECAA";
     public int ProcessId { get; set; }
     public string WindowTitle { get; set; } = string.Empty;
     public IntPtr WindowHandle { get; set; }

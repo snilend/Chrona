@@ -1,7 +1,5 @@
 // Modified for Chrona, December 2026.
 using System.Runtime.InteropServices;
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -59,7 +57,6 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private bool _disposed;
     private bool _exitCommitted;
-    private TimelineViewport? _rhythmViewport;
     private bool _startupInitialized;
     private bool _trackingRequested;
     private TrackingPauseReason _trackingPauseReasons;
@@ -69,17 +66,11 @@ public sealed partial class MainWindow : Window, IDisposable
     private int _maintenanceRunning;
     private int _tickCount;
 
-    static MainWindow()
-    {
-        LiveCharts.Configure(config => config.AddSkiaSharp().AddDefaultMappers());
-    }
-
     public MainWindow(Action? onExitCommitted = null)
     {
         _onExitCommitted = onExitCommitted;
         InitializeComponent();
-        _rhythmViewport = new TimelineViewport(UsageChartLive, "Rhythm");
-        RhythmZoomHost.Children.Add(_rhythmViewport.View);
+        UsageChart.Selected += UsageChart_Selected;
 
         if (Content is FrameworkElement root)
         {
@@ -228,8 +219,8 @@ public sealed partial class MainWindow : Window, IDisposable
 
             var scale = Content?.XamlRoot?.RasterizationScale ?? 1.0;
             var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
-            AppWindow.Resize(new SizeInt32 { Width = Math.Min(work.Width, (int)(780 * scale)),
-                Height = Math.Min(work.Height, (int)(900 * scale)) });
+            AppWindow.Resize(new SizeInt32 { Width = Math.Min(work.Width, Math.Max((int)(900 * scale), work.Width * 2 / 3)),
+                Height = work.Height * 9 / 10 });
         }
         catch (Exception ex)
         {

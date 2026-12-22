@@ -1,6 +1,5 @@
 // Modified for Chrona.
 using System.Collections.ObjectModel;
-using LiveChartsCore.SkiaSharpView.Painting;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.System;
 using Microsoft.UI.Windowing;
@@ -10,9 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
 using ScreenTimeTracker.Services;
-using SkiaSharp;
 using Windows.UI;
-using Windows.UI.ViewManagement;
 
 namespace ScreenTimeTracker;
 
@@ -37,7 +34,6 @@ public sealed partial class MainWindow
     private (DateTime Start, DateTime End, DashboardReport Report)? _loadedDashboardReport;
     private bool _rangeVisitsLoaded;
     private int _rangeVisitsRequestId;
-    private readonly UISettings _chartColors = new();
     private ThemeSettings? _windowTheme;
 
     private int InvalidateUsageView()
@@ -135,13 +131,8 @@ public sealed partial class MainWindow
             ? loaded.Report
             : DashboardReport.Empty;
 
-        ChartHelper.UpdateUsageChart(
-            UsageChartLive,
-            activeReport,
-            _viewModel.SelectedDate,
-            _viewModel.SelectedEndDate);
-        _rhythmViewport?.Configure(!_viewModel.SelectedEndDate.HasValue);
-        RefreshChartLabelPaint();
+        _chartBars = ChartHelper.Bars(activeReport, _viewModel.SelectedDate, _viewModel.SelectedEndDate);
+        UsageChart.Show(_chartBars, 0xFF7761DC);
 
         var total = TimeFormatter.FormatTimeSpan(activeReport.Summary.Total);
         ChartTimeValue.Text = total;
@@ -171,11 +162,7 @@ public sealed partial class MainWindow
     private void Window_ActualThemeChanged(FrameworkElement sender, object args) =>
         RefreshWindowTheme();
 
-    private void RefreshWindowTheme()
-    {
-        RefreshTitleBarColors();
-        RefreshChartLabelPaint();
-    }
+    private void RefreshWindowTheme() => RefreshTitleBarColors();
 
     private void RefreshTitleBarColors()
     {
@@ -195,30 +182,6 @@ public sealed partial class MainWindow
 
     private static Color? ToWinUiColor(CaptionColor? color) =>
         color is { } value ? Color.FromArgb(value.A, value.R, value.G, value.B) : null;
-
-    private void Chart_Loaded(object sender, RoutedEventArgs args) => RefreshChartLabelPaint();
-
-    private void RefreshChartLabelPaint()
-    {
-        if (_disposed || _exitCommitted || UsageChartLive is not { IsLoaded: true, XAxes: { } xAxes, YAxes: { } yAxes }) return;
-        var ink = UsageChartLive.ActualTheme == ElementTheme.Dark ? new SKColor(187, 188, 210) : new SKColor(105, 108, 136);
-        if (_windowTheme?.HighContrast == true)
-        {
-            var color = _chartColors.UIElementColor(UIElementType.WindowText);
-            ink = new SKColor(color.R, color.G, color.B);
-        }
-
-        foreach (var axis in xAxes)
-        {
-            if (axis.LabelsPaint is not SolidColorPaint paint || paint.Color != ink)
-                axis.LabelsPaint = new SolidColorPaint(ink);
-        }
-        foreach (var axis in yAxes)
-        {
-            if (axis.LabelsPaint is not SolidColorPaint paint || paint.Color != ink)
-                axis.LabelsPaint = new SolidColorPaint(ink);
-        }
-    }
 
     private void CleanupSystemProcesses()
     {
@@ -904,6 +867,8 @@ public sealed partial class MainWindow
     private void TrackingService_UsageSliceFinalized(object? sender, UsageSlice slice)
     {
         _sliceWriter.Enqueue(slice);
+        // Keep the icon while the app is likely still running.
+        IconLoader.Instance.Remember(slice.ProcessName);
         if (_disposed || !_liveGate.IsDashboardVisible) return;
         var revision = _usageViewRevision;
         DispatcherQueue.TryEnqueue(() =>

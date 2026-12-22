@@ -7,7 +7,6 @@
     xmlns:helpers="using:ScreenTimeTracker.Helpers"
     xmlns:models="using:ScreenTimeTracker.Models"
     xmlns:media="using:Microsoft.UI.Xaml.Media"
-    xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI"
     Closed="Window_Closed">
 
     <Window.SystemBackdrop>
@@ -74,7 +73,7 @@
         </Grid>
         <ScrollViewer x:Name="HistoryDashboard" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" ZoomMode="Disabled">
             <Grid>
-            <StackPanel Spacing="12" Margin="24,4,24,24" MaxWidth="720" x:Name="OverviewContent">
+            <StackPanel Spacing="12" Margin="24,4,24,24" MaxWidth="1280" x:Name="OverviewContent">
                 <Grid x:Name="HeadingGrid" SizeChanged="HeadingGrid_SizeChanged" RowSpacing="7" ColumnSpacing="10">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -101,8 +100,10 @@
                     <Grid Grid.Column="1" x:Name="DateStrip" ColumnSpacing="5"/>
                     <Button x:Name="NextDay" Grid.Column="2" Content="›" FontSize="22" MinWidth="38" CornerRadius="12" Click="NextDay_Click" AutomationProperties.Name="Next period"/>
                 </Grid>
-                <Grid x:Name="CardLayout" RowSpacing="14">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid x:Name="CardLayout" RowSpacing="14" SizeChanged="CardLayout_SizeChanged">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel x:Name="LeftColumn" Spacing="14" VerticalAlignment="Top">
                     <Grid x:Name="ScreenCard" CornerRadius="26" Padding="20" Background="{ThemeResource ChronaScreen}">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <StackPanel Spacing="3">
@@ -144,7 +145,7 @@
                             <Grid x:Name="DistributionLegend" RowSpacing="4"/>
                         </StackPanel>
                     </Grid>
-                    <Grid x:Name="TopCard" Grid.Row="1" Background="{ThemeResource ChronaTop}" CornerRadius="26" Padding="20">
+                    <Grid x:Name="TopCard" Background="{ThemeResource ChronaTop}" CornerRadius="26" Padding="20">
                         <StackPanel Spacing="10" VerticalAlignment="Top">
                             <TextBlock Text="Most used" FontSize="15" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontWeight="SemiBold"/>
                             <Button x:Name="TopAppButton" Click="TopApp_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12" CornerRadius="18" Background="{ThemeResource ChronaRaised}">
@@ -168,7 +169,7 @@
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel x:Name="IdleRow" Visibility="Collapsed" Spacing="5">
-                                    <TextBlock Text="Idle time" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE708;" FontSize="13"/><TextBlock Text="Idle time" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/></StackPanel>
                                     <TextBlock x:Name="IdleTimeValue" FontSize="21" FontWeight="SemiBold" Text="0h 0m"/>
                                 </StackPanel>
                                 <StackPanel x:Name="AveragePanel" Grid.Column="1" Visibility="Collapsed" Spacing="5">
@@ -179,8 +180,10 @@
                             <TextBlock x:Name="TopCardNote" Text="Tap an app to explore its activity." FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource ChronaMuted}"/>
                         </StackPanel>
                     </Grid>
-                <Grid x:Name="ChartCard" Grid.Row="2" Background="{ThemeResource ChronaRhythm}" CornerRadius="26" Padding="20">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                </StackPanel>
+                <StackPanel x:Name="RightColumn" Grid.Row="1" Spacing="14" VerticalAlignment="Top">
+                <Grid x:Name="ChartCard" Background="{ThemeResource ChronaRhythm}" CornerRadius="26" Padding="20">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Spacing="2">
@@ -192,19 +195,16 @@
                             <TextBlock x:Name="ViewModeLabel" Text="Hourly view" FontSize="13"/>
                         </StackPanel>
                     </Grid>
-                    <helpers:HourlyChartHost Grid.Row="1" Margin="0,12,0,0">
-                        <lvc:CartesianChart x:Name="UsageChartLive" Height="250" Loaded="Chart_Loaded" DataPointerDown="OverviewGraph_DataPointerDown" TooltipPosition="Top"/>
-                    </helpers:HourlyChartHost>
-                    <StackPanel x:Name="RhythmZoomHost" Grid.Row="2" Margin="0,6,0,0"/>
-                    <TextBlock Grid.Row="3" x:Name="ChartSelection" Text="Select a bar to inspect its duration" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="2,10,0,0"/>
+                    <helpers:BarChart Grid.Row="1" x:Name="UsageChart" Margin="0,8,0,0"/>
+                    <TextBlock Grid.Row="2" x:Name="ChartSelection" Text="Select a bar to inspect its duration" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="2,10,0,0"/>
                 </Grid>
-                <ListView x:Name="UsageListView" Grid.Row="3"
+                <ListView x:Name="UsageListView"
                           ItemsSource="{x:Bind _viewModel.ListedRecords, Mode=OneWay}"
                           Background="{ThemeResource ChronaApps}"
                           BorderBrush="{ThemeResource ChronaLine}"
                           BorderThickness="1"
                           CornerRadius="24"
-                          VerticalAlignment="Stretch" MinHeight="365" MaxHeight="450" IsItemClickEnabled="True" ItemClick="UsageItem_Click" SelectionMode="None">
+                          VerticalAlignment="Stretch" MaxHeight="560" IsItemClickEnabled="True" ItemClick="UsageItem_Click" SelectionMode="None">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -221,7 +221,7 @@
                                     <ColumnDefinition Width="24"/>
                                 </Grid.ColumnDefinitions>
                                 <Border Background="{x:Bind ChronaColor}" Width="36" Height="36" CornerRadius="11"/>
-                                <FontIcon Foreground="White" Glyph="&#xECAA;"
+                                <FontIcon Foreground="White" Glyph="{x:Bind PlaceholderGlyph}"
                                           FontSize="16"
                                           Visibility="{x:Bind PlaceholderIconVisibility, Mode=OneWay}"
                                           AutomationProperties.AccessibilityView="Raw"
@@ -275,6 +275,7 @@
                         </Grid>
                     </ListView.Header>
                 </ListView>
+                </StackPanel>
                 </Grid>
             </StackPanel>
             </Grid>

@@ -85,6 +85,10 @@ public partial class DatabaseService
                 tx.Commit();
             }
 
+            // An app with no history left needs no saved icon.
+            if (app != null && DataUsage(DateTime.MinValue, DateTime.MaxValue).All(a => !string.Equals(a.App, app, StringComparison.OrdinalIgnoreCase)))
+                File.Delete(AppStorage.IconPath(Path.GetDirectoryName(_dbPath)!, app));
+
             lock (_readLock)
             {
                 CloseReadConnectionLocked();
@@ -108,8 +112,8 @@ public partial class DatabaseService
         string folder = Path.GetDirectoryName(_dbPath)!;
         var files = new[] { "", "-wal", "-shm" }.Select(suffix => _dbPath + suffix)
             .Append(Path.Combine(folder, AppNames.FileName));
-        string exports = Path.Combine(folder, "Exports");
-        if (Directory.Exists(exports)) files = files.Concat(Directory.GetFiles(exports));
+        foreach (string name in new[] { "Exports", "Icons" })
+            if (Directory.Exists(Path.Combine(folder, name))) files = files.Concat(Directory.GetFiles(Path.Combine(folder, name)));
         return files.Select(f => new FileInfo(f)).Where(f => f.Exists).Sum(f => f.Length);
     }
 }
