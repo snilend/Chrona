@@ -134,10 +134,10 @@ public sealed partial class MainWindow
         _chartBars = ChartHelper.Bars(activeReport, _viewModel.SelectedDate, _viewModel.SelectedEndDate);
         UsageChart.Show(_chartBars, ChronaPalette.Accent(DashboardRoot.ActualTheme == ElementTheme.Dark));
 
-        var total = TimeFormatter.FormatTimeSpan(activeReport.Summary.Total);
+        var total = TimeFormatter.FormatShort(activeReport.Summary.Total);
         UpdateSummaryTab(activeReport, total);
         if (_viewModel.IsDateRangeSelected)
-            DailyAverage.Text = TimeFormatter.FormatTimeSpan(activeReport.Summary.DailyAverage);
+            DailyAverage.Text = TimeFormatter.FormatShort(activeReport.Summary.DailyAverage);
         UpdateShares();
     }
 
@@ -246,7 +246,7 @@ public sealed partial class MainWindow
         {
             TotalScreenTime.Text = total;
             _designReport = report;
-            IdleTimeValue.Text = TimeFormatter.FormatTimeSpan(report.Summary.IdleTotal);
+            IdleTimeValue.Text = TimeFormatter.FormatShort(report.Summary.IdleTotal);
             IdleRow.Visibility = report.Summary.IdleTotal > TimeSpan.Zero ? Visibility.Visible : Visibility.Collapsed;
 
             if (_viewModel.ShowAppTotals)

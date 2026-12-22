@@ -149,12 +149,6 @@
                           CornerRadius="14"
                           Padding="0,0,0,6"
                           VerticalAlignment="Stretch" IsItemClickEnabled="True" ItemClick="UsageItem_Click" SelectionMode="None">
-                    <ListView.Resources>
-                        <x:Double x:Key="ProgressBarMinHeight">6</x:Double>
-                        <x:Double x:Key="ProgressBarTrackHeight">6</x:Double>
-                        <CornerRadius x:Key="ProgressBarCornerRadius">3</CornerRadius>
-                        <CornerRadius x:Key="ProgressBarTrackCornerRadius">3</CornerRadius>
-                    </ListView.Resources>
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -179,10 +173,12 @@
                                 <Image Source="{x:Bind AppIcon, Mode=OneWay}" Width="24" Height="24" Stretch="Uniform" AutomationProperties.AccessibilityView="Raw"/>
                                 <TextBlock Grid.Column="1" Text="{x:Bind DisplayName}" ToolTipService.ToolTip="{x:Bind DisplayName}"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <ProgressBar Grid.Column="2" Value="{x:Bind Share, Mode=OneWay}" Maximum="1" VerticalAlignment="Center"
-                                             Background="{ThemeResource ChronaRaised}" Foreground="{ThemeResource ChronaAccent}"
-                                             AutomationProperties.AccessibilityView="Raw"/>
-                                <TextBlock Grid.Column="3" Text="{x:Bind FormattedDuration, Mode=OneWay}" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource ChronaMuted}"/>
+                                <Border Grid.Column="2" Height="6" CornerRadius="3" Background="{ThemeResource ChronaRaised}" VerticalAlignment="Center">
+                                    <Border CornerRadius="3" Background="{ThemeResource ChronaAccent}">
+                                        <Border.RenderTransform><ScaleTransform ScaleX="{x:Bind Share, Mode=OneWay}"/></Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                                <TextBlock Grid.Column="3" Text="{x:Bind ShortDuration, Mode=OneWay}" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource ChronaMuted}"/>
                                 <FontIcon Grid.Column="4" Glyph="&#xE76C;" FontSize="10" Opacity="0.4" VerticalAlignment="Center" Visibility="{x:Bind DetailVisibility}"/>
                             </Grid>
                         </DataTemplate>

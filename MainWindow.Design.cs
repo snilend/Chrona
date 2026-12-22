@@ -77,7 +77,7 @@ public sealed partial class MainWindow
     {
         if (index < 0 || index >= _chartBars.Count) return;
         var bar = _chartBars[index];
-        ChartSelection.Text = $"{bar.Name} · {TimeFormatter.FormatTimeSpan(TimeSpan.FromHours(bar.Hours))}";
+        ChartSelection.Text = $"{bar.Name} · {TimeFormatter.FormatShort(TimeSpan.FromHours(bar.Hours))}";
         AnimateEntrance(ChartSelection);
     }
 

@@ -109,6 +109,7 @@ public class AppUsageRecord : INotifyPropertyChanged
     }
 
     public string FormattedDuration => TimeFormatter.FormatTimeSpan(Duration, useTotalHours: true);
+    public string ShortDuration => TimeFormatter.FormatShort(Duration);
 
     public override string ToString() => $"{DisplayName}, {FormattedDuration}";
 
@@ -161,6 +162,7 @@ public class AppUsageRecord : INotifyPropertyChanged
     {
         NotifyPropertyChanged(nameof(Duration));
         NotifyPropertyChanged(nameof(FormattedDuration));
+        NotifyPropertyChanged(nameof(ShortDuration));
     }
 
     private void NotifyPropertyChanged([CallerMemberName] string propertyName = "") =>

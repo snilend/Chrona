@@ -169,7 +169,6 @@ public sealed partial class MainWindow
         var graphPanel = new StackPanel { Spacing = 10, Padding = new Thickness(16), Children =
             {
                 new TextBlock { Text = "Activity timeline", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { metric.View } },
                 graph, detail
             } };
         var intervalsPanel = new StackPanel { Padding = new Thickness(16), Spacing = 10, Children =

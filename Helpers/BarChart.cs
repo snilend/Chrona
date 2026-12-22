@@ -88,5 +88,5 @@ public sealed class BarChart : Grid
     }
 
     private static string Duration(double hours) =>
-        TimeFormatter.FormatTimeSpan(TimeSpan.FromTicks((long)Math.Round(hours * TimeSpan.TicksPerHour)));
+        TimeFormatter.FormatShort(TimeSpan.FromTicks((long)Math.Round(hours * TimeSpan.TicksPerHour)));
 }

@@ -5,6 +5,15 @@ public static class TimeFormatter
     public static string FormatClockHour(int hour, System.Globalization.CultureInfo? culture = null) =>
         new DateTime(2000, 1, 1, hour, 0, 0).ToString("t", culture ?? System.Globalization.CultureInfo.CurrentCulture);
 
+    // For glancing: whole minutes, and seconds only under a minute.
+    public static string FormatShort(TimeSpan time)
+    {
+        if (time.TotalMinutes < 1) return $"{time.Seconds}s";
+        int hours = (int)time.TotalHours;
+        if (hours == 0) return $"{time.Minutes}m";
+        return time.Minutes == 0 ? $"{hours}h" : $"{hours}h {time.Minutes}m";
+    }
+
     public static string FormatTimeSpan(TimeSpan time, bool useTotalHours = false)
     {
         if (!useTotalHours)
