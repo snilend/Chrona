@@ -16,6 +16,10 @@ on:
       - MainWindow.Calendar.cs
       - MainWindow.UI.cs
       - MainWindow.xaml.cs
+      - MainWindow.Data.cs
+      - Services/AppStorage.cs
+      - Services/AppNames.cs
+      - Services/DataCleanup.cs
       - .github/workflows/installer.yml
 permissions:
   contents: read
@@ -104,10 +108,11 @@ jobs:
           $setup = Start-Process .\Chrona-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
           if ($setup.ExitCode) { throw "Setup failed $($setup.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\Chrona"
+          $data = "$dir\Data\screentime.db"
           if ((Get-FileHash "$dir\Chrona.exe").Hash -eq $env:CHRONA_OLD_EXE_HASH) { throw 'Executable did not update' }
           if (!(Test-Path "$dir\Assets\ChronaIcon.ico")) { throw 'Triad C icon missing' }
           $version = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\snilend.Chrona_is1").DisplayVersion
-          if ($version -ne "1.8.0-preview.7") { throw "Unexpected installed version: $version" }
+          if ($version -ne "1.8.0-preview.8") { throw "Unexpected installed version: $version" }
           $env:CHRONA_UI_TEST = "1"
           $app = Start-Process "$dir\Chrona.exe" -PassThru
           try {
@@ -115,7 +120,7 @@ jobs:
               Start-Sleep 1
               $app.Refresh()
               if ($app.HasExited) { throw "Exited $($app.ExitCode)" }
-              if ($app.MainWindowTitle -eq 'Chrona' -and $app.Responding -and (Test-Path "$env:LOCALAPPDATA\AdvancedScreeny\screentime.db")) { break }
+              if ($app.MainWindowTitle -eq 'Chrona' -and $app.Responding -and (Test-Path $data)) { break }
             }
             if ($i -ge 45) { throw "Window or database unavailable" }
             Start-Sleep 5
@@ -124,7 +129,7 @@ jobs:
             @'
           import os, sqlite3
           from pathlib import Path
-          db = Path(os.environ["LOCALAPPDATA"]) / "AdvancedScreeny" / "screentime.db"
+          db = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "Chrona" / "Data" / "screentime.db"
           with sqlite3.connect(db) as conn:
               row = conn.execute("SELECT duration FROM app_usage WHERE process_name='ChronaUpgradeFixture'").fetchone()
               assert row == (600000,), row
@@ -137,7 +142,7 @@ jobs:
           }
           $uninstall = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($uninstall.ExitCode -or (Test-Path "$dir\Chrona.exe")) { throw 'Uninstall failed' }
-          if (!(Test-Path "$env:LOCALAPPDATA\AdvancedScreeny\screentime.db")) { throw 'Uninstall removed history' }
+          if (!(Test-Path $data)) { throw 'Uninstall removed history' }
 
   preview:
     needs: package
@@ -239,7 +244,7 @@ jobs:
           Write-Host 'Custom calendar and empty-day navigation verified'
           @'
           import sqlite3,os,datetime
-          db=sqlite3.connect(os.path.join(os.environ['LOCALAPPDATA'],'AdvancedScreeny','screentime.db'))
+          db=sqlite3.connect(os.path.join(os.environ['LOCALAPPDATA'],'Programs','Chrona','Data','screentime.db'))
           for h,m in enumerate([48,42,27,0,36,40,0],8):
               db.execute("INSERT OR REPLACE INTO activity VALUES (?,?,0,'code',3600000,?,?, 'fixture')",(datetime.date.today().isoformat(),h,m*60000,max(0,m-3)*60000))
           db.commit()
@@ -275,6 +280,37 @@ jobs:
           Invoke-Id ActivityTimelineFit
           Write-Host 'Usage segment opens app details and metric cards change the graph'
           Save-Preview Activity
+          function Find-Named([string]$name) {
+            $match=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
+            for ($i=0; $i -lt 20; $i++) {
+              $found=$root.FindFirst([Windows.Automation.TreeScope]::Descendants,$match)
+              if ($found) { return $found }
+              Start-Sleep -Milliseconds 500
+            }
+            throw "Missing control: $name"
+          }
+          function Press([string]$name) { (Find-Named $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          Press 'Apps & data'
+          Save-Preview Data
+          Press 'Rename Spotify'
+          (Find-Named 'Application name').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Music')
+          Press 'Save'
+          Press 'Delete history of Music'
+          Save-Preview Confirm
+          Press 'Delete'
+          Start-Sleep 3
+          Save-Preview Deleted
+          @'
+          import os,sqlite3,json
+          folder=os.path.join(os.environ['LOCALAPPDATA'],'Programs','Chrona','Data')
+          assert json.load(open(os.path.join(folder,'app-names.json')))=={'Spotify':'Music'}
+          db=sqlite3.connect(os.path.join(folder,'screentime.db'))
+          assert db.execute("select count(*) from app_usage where process_name='Spotify'").fetchone()[0]==0
+          assert db.execute("select count(*) from app_usage where process_name='Code'").fetchone()[0]>0
+          '@ | python -
+          if ($LASTEXITCODE) { throw 'Rename or deletion did not persist' }
+          Press 'Overview'
+          Save-Preview Overview
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
