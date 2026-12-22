@@ -94,6 +94,7 @@ public sealed partial class MainWindow : Window, IDisposable
         _trackingService = new WindowTrackingService();
         _trackingService.ForegroundChanged += _activity.ForegroundChanged;
         _trackingService.UsageSliceFinalized += TrackingService_UsageSliceFinalized;
+        _trackingService.VisitStarted += IconLoader.Instance.Remember;
 
 
         AppWindow.Closing += AppWindow_Closing;
@@ -663,6 +664,7 @@ public sealed partial class MainWindow : Window, IDisposable
         }
         _updateTimer.Tick -= UpdateTimer_Tick;
         _trackingService.UsageSliceFinalized -= TrackingService_UsageSliceFinalized;
+        _trackingService.VisitStarted -= IconLoader.Instance.Remember;
         if (Content is FrameworkElement root)
         {
             root.Loaded -= MainWindow_Loaded;

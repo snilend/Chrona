@@ -385,6 +385,18 @@ jobs:
           Save-Wide WideActivity
           Press-Nav 'Apps & data'
           Save-Wide WideData
+          # An app that is closed rather than left must still keep its icon.
+          [DesktopWindow]::ShowWindow($win,6) | Out-Null
+          $tool=Start-Process charmap -PassThru
+          Start-Sleep 3
+          $tool.Refresh()
+          [DesktopPreview]::SetForegroundWindow($tool.MainWindowHandle) | Out-Null
+          Start-Sleep 3
+          $tool.Kill()
+          Start-Sleep 2
+          $icon="$env:LOCALAPPDATA\Programs\Chrona\Data\Icons\charmap.png"
+          if (!(Test-Path $icon)) { Get-ChildItem (Split-Path $icon); throw 'The icon of a closed app was not saved' }
+          Write-Host 'The icon of a closed app is kept'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

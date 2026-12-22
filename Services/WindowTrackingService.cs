@@ -1241,6 +1241,9 @@ namespace ScreenTimeTracker.Services
 #if !UNIT_TEST
         internal event Action? ForegroundChanged;
 
+        // A new visit began, so the program is certainly still running.
+        internal event Action<string, IntPtr, int>? VisitStarted;
+
         private void OnWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
             if (eventType == EVENT_SYSTEM_FOREGROUND && hwnd != IntPtr.Zero && TryGetTrackingGeneration(out int generation))
@@ -1294,6 +1297,9 @@ namespace ScreenTimeTracker.Services
                 _pendingForegroundAfterIdle = false;
                 if (!alreadyResolved)
                     ApplicationProcessingHelper.ProcessApplicationRecord(_currentRecord);
+#if !UNIT_TEST
+                VisitStarted?.Invoke(_currentRecord.ProcessName, foregroundWindow, processId);
+#endif
                 UsageRecordUpdated?.Invoke(this, _currentRecord.CreateSnapshot(LiveElapsed));
             }
         }

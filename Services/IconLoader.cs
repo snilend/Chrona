@@ -18,6 +18,7 @@ public sealed class IconLoader
     private readonly BoundedIconCache<BitmapImage> _iconCache = new(BoundedIconCache<BitmapImage>.DefaultCapacity);
     private readonly ConcurrentDictionary<string, Task<EncodedIcon?>> _inFlight = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _extractionSlots = new(4);
+    private readonly ConcurrentDictionary<string, byte> _remembered = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _processSnapshotLock = new();
     private Dictionary<string, List<int>> _runningProcesses = new(StringComparer.OrdinalIgnoreCase);
     private long _processSnapshotExpires;
@@ -65,10 +66,12 @@ public sealed class IconLoader
     private Task<EncodedIcon?> GetOrExtractEncodedIconAsync(
         string cacheKey, IntPtr window, int processId, CancellationToken ct)
     {
+        // A request without a window must not answer for one that has it.
+        string flight = $"{cacheKey}|{window}|{processId}";
         Task<EncodedIcon?> extractionTask = _inFlight.GetOrAdd(
-            cacheKey,
-            static (key, state) => state.Loader.RunBoundedExtractionAsync(key, state.Window, state.ProcessId),
-            (Loader: this, Window: window, ProcessId: processId));
+            flight,
+            static (_, state) => state.Loader.RunBoundedExtractionAsync(state.Key, state.Window, state.ProcessId),
+            (Loader: this, Key: cacheKey, Window: window, ProcessId: processId));
 
         _ = extractionTask.ContinueWith(
             static (completed, state) =>
@@ -76,7 +79,7 @@ public sealed class IconLoader
                 var (inFlight, key) = ((ConcurrentDictionary<string, Task<EncodedIcon?>>, string))state!;
                 inFlight.TryRemove(new KeyValuePair<string, Task<EncodedIcon?>>(key, completed));
             },
-            (_inFlight, cacheKey),
+            (_inFlight, flight),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
@@ -100,14 +103,16 @@ public sealed class IconLoader
     }
 
     // Saves the icon once, so it is still there after the app has closed.
-    public void Remember(string processName)
+    public void Remember(string processName, IntPtr window, int processId)
     {
         var record = new AppUsageRecord { ProcessName = processName };
         string key = AppIconIdentity.CreateProcessCacheKey(record);
         if (record.IsIdle || key.Length == 0 || File.Exists(StoredIconPath(key))) return;
+        // One attempt per running process; calls without one may repeat.
+        if (processId != 0 && !_remembered.TryAdd($"{key}|{processId}", 0)) return;
         _ = Task.Run(() =>
         {
-            try { ExtractEncodedIcon(IntPtr.Zero, 0, key); }
+            try { ExtractEncodedIcon(window, processId, key); }
             catch (Exception ex) { App.LogException("Saving an app icon failed", ex); }
         });
     }

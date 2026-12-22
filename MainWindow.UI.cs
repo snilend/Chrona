@@ -841,7 +841,7 @@ public sealed partial class MainWindow
     {
         _sliceWriter.Enqueue(slice);
         // Keep the icon while the app is likely still running.
-        IconLoader.Instance.Remember(slice.ProcessName);
+        IconLoader.Instance.Remember(slice.ProcessName, IntPtr.Zero, 0);
         if (_disposed || !_liveGate.IsDashboardVisible) return;
         var revision = _usageViewRevision;
         DispatcherQueue.TryEnqueue(() =>
