@@ -58,17 +58,24 @@ public partial class App : Application
     {
         try
         {
-            string markerPath = Path.Combine(
+            string markerPath = Path.Combine(AppStorage.HomeFolder, ".firstrun");
+            string oldFolder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "AdvancedScreenyFirstRun",
-                ".firstrun");
+                "AdvancedScreenyFirstRun");
+            string oldMarker = Path.Combine(oldFolder, ".firstrun");
 
             if (File.Exists(markerPath))
                 return false;
 
+            bool ranBefore = File.Exists(oldMarker);
             Directory.CreateDirectory(Path.GetDirectoryName(markerPath)!);
             File.WriteAllText(markerPath, DateTime.Now.ToString());
-            return true;
+            if (ranBefore)
+            {
+                File.Delete(oldMarker);
+                if (!Directory.EnumerateFileSystemEntries(oldFolder).Any()) Directory.Delete(oldFolder);
+            }
+            return !ranBefore;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -143,9 +150,12 @@ public partial class App : Application
             Debug.WriteLine(logEntry);
             byte[] entry = Encoding.UTF8.GetBytes(logEntry);
 
-            string logFolder = Path.Combine(localAppData, "AdvancedScreeny");
+            string logFolder = Path.Combine(localAppData, "Chrona");
             Directory.CreateDirectory(logFolder);
-            using var log = new FileStream(Path.Combine(logFolder, LogFileName), FileMode.Append,
+            string logPath = Path.Combine(logFolder, LogFileName);
+            string oldLog = Path.Combine(localAppData, "AdvancedScreeny", LogFileName);
+            if (!File.Exists(logPath) && File.Exists(oldLog)) File.Move(oldLog, logPath);
+            using var log = new FileStream(logPath, FileMode.Append,
                 FileAccess.Write, FileShare.Read);
             if (log.Length > MaxLogBytes - entry.Length) return false;
 

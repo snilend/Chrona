@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
-$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
+$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Chrona'
 if ((Test-Path -LiteralPath $profileDir) -or (Get-Process Screeny -ErrorAction SilentlyContinue)) {
     throw 'Save, Reset and tray Exit: expected no existing Screeny profile or process, found one'
 }

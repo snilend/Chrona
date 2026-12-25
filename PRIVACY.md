@@ -10,11 +10,11 @@ While tracking is on, Chrona checks which app is in the foreground. For each per
 
 Chrona also enumerates processes in your Windows session and saves hourly totals by executable name, date, local hour and UTC offset. It uses a batch identifier to prevent duplicate writes. The retention preference is stored in the same SQLite database. It reads executable paths for local identity and icons and reads the age of the last input. It never requests window text, individual keys, typed content or screenshots. Process handles, paths and IDs are transient.
 
-History is stored in `screentime.db` in the `Data` folder beside Chrona. If that location is read-only, as in packaged Windows installs, it is `%LOCALAPPDATA%\AdvancedScreeny`. **Apps & data** shows the current folder and lets you move history to another one. Custom app names are saved in `app-names.json`, and app icons in `Icons`, in the same folder. SQLite can create journal files alongside the database. History and exports are unencrypted. **Activity → Privacy & data → Export JSON** creates an independent copy of saved visits and hourly measurements in the Exports folder inside the history folder. The first-run marker lives in `%LOCALAPPDATA%\AdvancedScreenyFirstRun`.
+History is stored in `screentime.db` in the `Data` folder beside Chrona. If that location is read-only, as in packaged Windows installs, it is `%LOCALAPPDATA%\Chrona`. **Apps & data** shows the current folder and lets you move history to another one. Custom app names are saved in `app-names.json`, and app icons in `Icons`, in the same folder. SQLite can create journal files alongside the database. History and exports are unencrypted. **Activity → Privacy & data → Export JSON** creates an independent copy of saved visits and hourly measurements in the Exports folder inside the history folder. The first-run marker lives in `%LOCALAPPDATA%\Chrona`. Versions before preview.11 used `%LOCALAPPDATA%\AdvancedScreeny`; Chrona moves its files from there on the first start.
 
 ## Diagnostic logs
 
-Chrona writes `app_log.txt` to `%LOCALAPPDATA%\AdvancedScreeny`. Startup entries can include timestamps, how Chrona started, and Windows and .NET versions. Error entries include the event, the exception type, and an error code. Chrona doesn't let the log grow past 1 MiB.
+Chrona writes `app_log.txt` to `%LOCALAPPDATA%\Chrona`. Startup entries can include timestamps, how Chrona started, and Windows and .NET versions. Error entries include the event, the exception type, and an error code. Chrona doesn't let the log grow past 1 MiB.
 
 ## Deletion and retention
 

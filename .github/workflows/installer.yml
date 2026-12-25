@@ -153,7 +153,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Prior usage history was lost' }
             Write-Host 'Upgrade verified: program replaced, window responsive, original history preserved'
           } finally {
-            Get-Content "$env:LOCALAPPDATA\AdvancedScreeny\app_log.txt" -ErrorAction SilentlyContinue
+            Get-Content "$env:LOCALAPPDATA\Chrona\app_log.txt" -ErrorAction SilentlyContinue
             if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
           }
           $uninstall = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
@@ -233,6 +233,9 @@ jobs:
             $image.Dispose()
           }
           Save-Preview Dashboard
+          if (Test-Path "$env:LOCALAPPDATA\AdvancedScreeny") { throw 'The old data folder was left behind' }
+          if (!(Test-Path "$env:LOCALAPPDATA\Chrona\storage.json")) { throw 'No pointer in the renamed folder' }
+          Write-Host 'History moved out of the old data folder'
           $root=[Windows.Automation.AutomationElement]::FromHandle($win)
           function Invoke-Button([string]$name) {
             $condition=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name

@@ -11,7 +11,7 @@ if (-not $IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONME
     -not [Environment]::UserInteractive -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0) {
     throw 'Dashboard reports need a disposable GitHub-hosted interactive Windows desktop.'
 }
-$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
+$profileDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Chrona'
 if ((Test-Path -LiteralPath $profileDir) -or (Get-Process Screeny -ErrorAction SilentlyContinue)) {
     throw 'Dashboard reports: expected a clean Screeny profile and no running Screeny instance, found an existing profile or process'
 }

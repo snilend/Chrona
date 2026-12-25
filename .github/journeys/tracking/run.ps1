@@ -26,7 +26,7 @@ $transcript = $false
 $work = $null
 $originalZone = $null
 $stoppedClockServices = [Collections.Generic.List[string]]::new()
-$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AdvancedScreeny'
+$profile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Chrona'
 
 try {
     if (-not [IO.Path]::IsPathFullyQualified($App) -or -not [IO.Path]::IsPathFullyQualified($Output)) {

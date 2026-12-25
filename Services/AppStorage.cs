@@ -22,10 +22,15 @@ internal sealed class AppStorage
 
     private static AppStorage? _current;
     internal static AppStorage Current => _current ??= Open(AppContext.BaseDirectory, HomeFolder,
-        Environment.GetEnvironmentVariable("CHRONA_DATA_DIR"));
+        Environment.GetEnvironmentVariable("CHRONA_DATA_DIR"), LegacyHomeFolder);
 
-    private static string HomeFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdvancedScreeny");
+    internal static string HomeFolder => LocalFolder("Chrona");
+
+    // Where versions before the rename kept the pointer, the log and fallback history.
+    internal static string LegacyHomeFolder => LocalFolder("AdvancedScreeny");
+
+    private static string LocalFolder(string name) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), name);
 
     private AppStorage(string home, string defaultFolder)
     {
@@ -35,7 +40,8 @@ internal sealed class AppStorage
     }
 
     // Must run while this process owns the profile, before the database is opened.
-    internal static AppStorage Open(string appFolder, string home, string? overrideFolder = null)
+    internal static AppStorage Open(string appFolder, string home, string? overrideFolder = null,
+        string? legacyHome = null)
     {
         home = Normalize(home);
         Directory.CreateDirectory(home);
@@ -48,20 +54,58 @@ internal sealed class AppStorage
             return storage;
         }
 
+        string? legacy = legacyHome == null || Same(legacyHome, home) ? null : Normalize(legacyHome);
+        if (legacy != null) storage.CopyLegacyPointer(legacy);
         var config = storage.ReadConfig();
         if (config?.Folder is not { Length: > 0 } folder)
         {
             // First start with a configurable folder: bring existing history along,
             // unless an earlier installation already left history at the default.
             string target = storage.DefaultFolder;
+            string source = legacy != null && !File.Exists(Path.Combine(home, DatabaseName)) &&
+                File.Exists(Path.Combine(legacy, DatabaseName)) ? legacy : home;
             if (File.Exists(Path.Combine(target, DatabaseName))) storage.Adopt(target);
-            else storage.Relocate(home, target);
+            else storage.Relocate(source, target);
         }
-        else if (config.MoveTo is { Length: > 0 } moveTo)
-            storage.Relocate(Normalize(folder), Normalize(moveTo));
         else
-            storage.Folder = Normalize(folder);
+        {
+            string current = Normalize(folder);
+            string? next = config.MoveTo is { Length: > 0 } moveTo ? Normalize(moveTo) : null;
+            if (legacy != null)
+            {
+                // History still in the old folder leaves it; a move back to it goes to the new one.
+                if (next != null && Same(next, legacy)) next = home;
+                if (next == null && Same(current, legacy)) next = storage.DefaultFolder;
+            }
+
+            if (next != null) storage.Relocate(current, next);
+            else storage.Folder = current;
+        }
+
+        if (legacy != null) RemoveLegacy(legacy);
         return storage;
+    }
+
+    private void CopyLegacyPointer(string legacy)
+    {
+        string from = Path.Combine(legacy, ConfigName);
+        string to = Path.Combine(_home, ConfigName);
+        if (File.Exists(from) && !File.Exists(to)) File.Copy(from, to);
+    }
+
+    private static void RemoveLegacy(string legacy)
+    {
+        try
+        {
+            if (!Directory.Exists(legacy)) return;
+            // The new pointer is in place, so the old one is only clutter.
+            File.Delete(Path.Combine(legacy, ConfigName));
+            if (!Directory.EnumerateFileSystemEntries(legacy).Any()) Directory.Delete(legacy);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.LogException("Removing the old settings folder failed", ex);
+        }
     }
 
     // Takes effect on the next start, when nothing has the database open.

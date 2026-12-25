@@ -52,6 +52,37 @@ public sealed class StorageAndCleanupTests
     }
 
     [TestMethod]
+    public void RenamedSettingsFolderBringsFallbackHistoryAndItsPointer()
+    {
+        string legacy = Path.Combine(Path.GetDirectoryName(Home)!, "legacy");
+        Seed(legacy, ("2026-01-01", "Code"));
+        File.WriteAllText(Path.Combine(legacy, "storage.json"),
+            System.Text.Json.JsonSerializer.Serialize(new { Folder = legacy, MoveTo = (string?)null }));
+
+        var storage = AppStorage.Open(Install, Home, legacyHome: legacy);
+
+        Assert.AreEqual(Beside, storage.Folder);
+        Assert.AreEqual(2, Count(Beside));
+        Assert.IsFalse(Directory.Exists(legacy));
+        Assert.AreEqual(Beside, AppStorage.Open(Install, Home, legacyHome: legacy).Folder);
+    }
+
+    [TestMethod]
+    public void RenamedSettingsFolderKeepsAChosenHistoryFolder()
+    {
+        string legacy = Path.Combine(Path.GetDirectoryName(Home)!, "legacy");
+        string chosen = Path.Combine(Path.GetDirectoryName(Home)!, "chosen");
+        Seed(chosen, ("2026-01-01", "Code"));
+        Directory.CreateDirectory(legacy);
+        File.WriteAllText(Path.Combine(legacy, "storage.json"),
+            System.Text.Json.JsonSerializer.Serialize(new { Folder = chosen, MoveTo = (string?)null }));
+
+        Assert.AreEqual(chosen, AppStorage.Open(Install, Home, legacyHome: legacy).Folder);
+        Assert.AreEqual(2, Count(chosen));
+        Assert.IsFalse(Directory.Exists(legacy));
+    }
+
+    [TestMethod]
     public void FirstStartMovesExistingHistoryBesideTheApp()
     {
         Seed(Home, ("2026-01-01", "Code"));

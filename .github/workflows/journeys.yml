@@ -10,7 +10,7 @@ permissions:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   # The journeys inspect history in local app data.
-  CHRONA_DATA_DIR: '%LOCALAPPDATA%\AdvancedScreeny'
+  CHRONA_DATA_DIR: '%LOCALAPPDATA%\Chrona'
 
 jobs:
   desktop:

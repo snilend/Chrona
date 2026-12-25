@@ -43,7 +43,7 @@ namespace ScreenTimeTracker.Services
         private readonly string _dbPath;
         internal static string DefaultDatabasePath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "AdvancedScreeny", "screentime.db");
+            "Chrona", "screentime.db");
         private const int ReadCacheSizeKiB = 1024;
         private const int ShrinkMemoryRowThreshold = 2048;
         private const int MaxCachedDays = 1096;

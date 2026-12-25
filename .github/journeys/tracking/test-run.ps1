@@ -7,7 +7,7 @@ $testProbe = [IO.Path]::Combine($root.FullName, 'Probe.cmd')
 
 function Join-Path($Path, $ChildPath) {
     switch ($ChildPath) {
-        'AdvancedScreeny' { $testProfile }
+        'Chrona' { $testProfile }
         'Probe.exe' { $testProbe }
         default { Microsoft.PowerShell.Management\Join-Path $Path $ChildPath }
     }

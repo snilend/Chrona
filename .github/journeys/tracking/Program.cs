@@ -105,7 +105,7 @@ internal static partial class Probe
         if (trackingJourney)
         {
             string marker = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "AdvancedScreenyFirstRun", ".firstrun");
+                "Chrona", ".firstrun");
             Need(File.Exists(marker), "establishedProfileAfterClockJourneys");
         }
         var app = Start(args[0], owned, trackingJourney ? "note=--startup-archive" : null);
