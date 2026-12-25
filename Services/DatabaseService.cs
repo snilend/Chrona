@@ -1228,7 +1228,10 @@ namespace ScreenTimeTracker.Services
             public string Intern(ReadOnlySpan<byte> utf8)
             {
                 if (utf8.IsEmpty) return string.Empty;
-                return _entries[FindOrAdd(utf8)].Value!;
+                // Find first: adding can grow the table, and `_entries[FindOrAdd(utf8)]`
+                // would index the array that existed before the call.
+                int slot = FindOrAdd(utf8);
+                return _entries[slot].Value!;
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1903,10 +1906,12 @@ namespace ScreenTimeTracker.Services
                         return;
                     }
 
-                    _posByNormId[normId] = PosApps.Count;
+                    // Recorded only once the entry exists: a failed read must not leave
+                    // a position past the end of the list for later reports.
                     PosApps.Add(CreateEntry(normId, stmt, ref interner, normalized, rawProcess,
                         startWallTicks, startOffsetKey, rawStart, startSpan,
                         durationTicks, isIdle, startLocalTicks, endLocalTicks));
+                    _posByNormId[normId] = PosApps.Count - 1;
                     return;
                 }
 
@@ -1934,10 +1939,10 @@ namespace ScreenTimeTracker.Services
                 var list = NonPosApps ??= new List<DayAppAcc>(8);
                 if (!map.TryGetValue(normId, out int idx))
                 {
-                    map[normId] = list.Count;
                     list.Add(CreateEntry(normId, stmt, ref interner, normalized, rawProcess,
                         startWallTicks, startOffsetKey, rawStart, startSpan,
                         durationTicks, isIdle, startLocalTicks, endLocalTicks));
+                    map[normId] = list.Count - 1;
                     return;
                 }
 

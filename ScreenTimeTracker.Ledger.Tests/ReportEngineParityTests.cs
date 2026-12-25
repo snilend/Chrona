@@ -568,6 +568,30 @@ public sealed class ReportEngineParityTests : LedgerFixture
         Assert.AreEqual("code", rebuilt.DetailRows[0].ProcessName);
     }
 
+    // Reports failed with IndexOutOfRangeException once a history held more
+    // distinct names than the name table starts with.
+    [TestMethod]
+    public void Reports_WithManyDistinctNames_KeepEveryNameAndStayUsable()
+    {
+        var day = new DateTime(2026, 6, 1);
+        var now = day.AddDays(10);
+        const int apps = 200;
+        using var db = OpenDatabase();
+        for (int i = 0; i < apps; i++)
+        {
+            var slice = MakeSlice($"app{i}", $"Application {i}", day.AddDays(i % 3).AddMinutes(i), 30, TimeSpan.Zero);
+            Assert.AreEqual(PersistenceResult.Saved, db.SaveSliceWithResult(slice));
+        }
+
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var report = db.GetRangeReportWithLive(day, day.AddDays(6), new UsageReportSnapshot([], null, null), now)!;
+            Assert.HasCount(apps, report.ListedApps);
+            foreach (var app in report.ListedApps)
+                Assert.AreEqual("Application " + app.ProcessName[3..], app.Record.ApplicationName);
+        }
+    }
+
     [TestMethod]
     public void LiveVisitCloneAndEmptyReport_KeepIndependentRepresentationAndZeroState()
     {
