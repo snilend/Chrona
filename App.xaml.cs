@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Text;
 using Microsoft.UI.Xaml;
+using ScreenTimeTracker.Services;
 using ScreenTimeTracker.Helpers;
 using ScreenTimeTracker.Models;
 using SQLitePCL;
