@@ -48,7 +48,8 @@ public sealed class BarChart : Grid
         for (int i = 0; i < bars.Count; i++)
         {
             var bar = bars[i];
-            double share = highest > 0 ? bar.Hours / ceiling : 0;
+            // The scale allows a rounding margin, and a negative row height throws.
+            double share = highest > 0 ? Math.Clamp(bar.Hours / ceiling, 0, 1) : 0;
             var column = new Grid();
             column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1 - share, GridUnitType.Star) });
             column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(share, GridUnitType.Star) });
