@@ -6,7 +6,7 @@ Chrona shows how long your Windows apps run, how long they stay in the foregroun
 
 Open [Releases](https://github.com/snilend/Chrona/releases) and choose **Chrona-Setup-x64.exe** from the latest preview with an installer. Run the file and follow the setup wizard. The app includes its runtimes. Desktop and sign-in shortcuts are optional. Preview installers are unsigned.
 
-Chrona is an independent fork of [Screeny by Arno Gevorkyan](https://github.com/ArnoGevorkyan/Screeny) under Apache 2.0.
+Chrona is an independent fork of [Screeny by Arno Gevorkyan](https://github.com/ArnoGevorkyan/Screeny). See [License](#license) for the terms covering upstream code and new Chrona contributions.
 
 ## Explore your activity
 
@@ -50,4 +50,6 @@ To build and test Chrona, see [Build and test Chrona](docs/development.md).
 
 ## License
 
-Chrona is licensed under the [Apache License, Version 2.0](LICENSE.md).
+Screeny and all Chrona material previously released under the [Apache License, Version 2.0](LICENSE.md) retain those terms. This includes the code published before the introduction of the personal use license.
+
+The [Chrona Personal Use License](CHRONA-LICENSE.md) applies only to new original contributions owned by snilend from the commit introducing that license onward, unless otherwise specified. It permits personal use of official releases and reserves rights to reuse and redistribute those contributions. Third-party licenses and GitHub viewing and forking rights remain in effect.
